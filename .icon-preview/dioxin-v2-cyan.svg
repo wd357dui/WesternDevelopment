@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <clipPath id="cardClip"><rect width="64" height="64"/></clipPath>
+  </defs>
+  <g clip-path="url(#cardClip)">
+    <!-- upgrade card background (cyan, matches ExhaustFilter emission-treatment family) -->
+    <rect x="13" y="4" width="38" height="54" rx="5" fill="#61ceff"/>
+    <!-- chimney body -->
+    <path d="M27 52 L26 37 L38 37 L37 52 Z" fill="#5b6b75"/>
+    <!-- chimney cap -->
+    <rect x="24.5" y="33.5" width="15" height="4.5" rx="1.2" fill="#3d4a52"/>
+    <!-- rising smoke: dirty grey fading to light -->
+    <circle cx="32" cy="30" r="5" fill="#8d97a0"/>
+    <circle cx="27.5" cy="24.5" r="4.2" fill="#aab6c0"/>
+    <circle cx="35" cy="20" r="3.7" fill="#c2d0d8"/>
+    <!-- purified exhaust becomes a green leaf (clean air): mirror-symmetric, centered midrib -->
+    <g transform="translate(32 13) rotate(-15)">
+      <path d="M0 -8 C5.5 -6 6 2 0 6 C-6 2 -5.5 -6 0 -8 Z" fill="#6fcf3f"/>
+      <path d="M0 -7 L0 5" stroke="#3f9e2a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>
