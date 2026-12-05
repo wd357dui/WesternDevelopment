@@ -20,6 +20,30 @@ namespace WesternDevelopment
 		public const string UpgradeNameKey = "Assets.UPGRADE_NAME[" + UpgradePrefabName + "]";
 		public const string UpgradeDescriptionKey = "Assets.UPGRADE_DESCRIPTION[" + UpgradePrefabName + "]";
 
+		public const string HighVoltageLinePrefabName = "Ultra High Voltage Line";
+		public const string HighVoltageNodePrefabName = "UltraHighVoltageLineNode";
+		public const string HighVoltageLineNameKey = "Assets.NAME[" + HighVoltageLinePrefabName + "]";
+		public const string HighVoltageLineDescriptionKey = "Assets.DESCRIPTION[" + HighVoltageLinePrefabName + "]";
+		public const string HighVoltageNodeNameKey = "Progression.NODE_NAME[" + HighVoltageNodePrefabName + "]";
+		public const string HighVoltageNodeDescriptionKey = "Progression.NODE_DESCRIPTION[" + HighVoltageNodePrefabName + "]";
+
+		/// <summary>Shared display text for the line and its dev-tree node.</summary>
+		internal static readonly Dictionary<string, string[]> HighVoltageText = new Dictionary<string, string[]>
+		{
+			["de-DE"] = new[] { "Höchstspannungsleitung", "Schwere Kabel, die Strom mit Höchstspannung zwischen Kraftwerken und Umspannwerken übertragen." },
+			["en-US"] = new[] { "Ultra-high-voltage Power Line", "Heavy cables for transferring ultra-high-voltage currents between power plants and transformer stations." },
+			["es-ES"] = new[] { "Línea de ultraalta tensión", "Cables pesados que transmiten corrientes de ultraalta tensión entre centrales eléctricas y estaciones transformadoras." },
+			["fr-FR"] = new[] { "Ligne à très haute tension", "Câbles lourds pour le transfert de courants à très haute tension entre les centrales électriques et les transformateurs." },
+			["it-IT"] = new[] { "Linea ad altissima tensione", "Cavi pesanti per il trasferimento di correnti ad altissima tensione tra centrali elettriche e stazioni di trasformazione." },
+			["ja-JP"] = new[] { "超高圧送電線", "発電所と変電所を繋ぐ大きなケーブルで超高圧の送電を行える。" },
+			["ko-KR"] = new[] { "초고압 송전선", "발전소와 변전소 사이에서 초고압 전류를 전송하는 무거운 전선입니다." },
+			["pl-PL"] = new[] { "Linia ultrawysokiego napięcia", "Solidne przewody służące do przesyłania prądu elektrycznego o ultrawysokim napięciu pomiędzy elektrowniami a stacjami transformatorowymi." },
+			["pt-BR"] = new[] { "Linha de altíssima tensão", "Cabos pesados para transferir correntes de altíssima tensão entre usinas de energia e estações de transformadores." },
+			["ru-RU"] = new[] { "Линия сверхвысокого напряжения", "Толстые кабели для передачи электроэнергии сверхвысокого напряжения между электростанциями и трансформаторными станциями." },
+			["zh-HANS"] = new[] { "特高压输电线", "用于在发电站和变电站之间传输特高压电流的重型电缆。" },
+			["zh-HANT"] = new[] { "特高壓輸電線", "在發電廠和變電站之間傳輸特高壓電的重型電纜。" },
+		};
+
 		/// <summary>Name and description per locale. The description uses the game's own
 		/// translated incineration-plant name to avoid introducing a synonym.</summary>
 		internal static readonly Dictionary<string, string[]> UpgradeText = new Dictionary<string, string[]>
@@ -108,6 +132,37 @@ namespace WesternDevelopment
 			{
 				{ ModLocalization.UpgradeNameKey, m_Name },
 				{ ModLocalization.UpgradeDescriptionKey, m_Description },
+			};
+		}
+
+		public void Unload()
+		{
+		}
+	}
+
+	/// <summary>Localization source for the ultra-high-voltage line and its dev-tree node.</summary>
+	public class UltraHighVoltageLocale : IDictionarySource
+	{
+		private readonly string m_Name;
+		private readonly string m_Description;
+
+		public UltraHighVoltageLocale(string localeId)
+		{
+			if (!ModLocalization.HighVoltageText.TryGetValue(localeId, out var text))
+				text = ModLocalization.HighVoltageText["en-US"];
+			m_Name = text[0];
+			m_Description = text[1];
+		}
+
+		public IEnumerable<KeyValuePair<string, string>> ReadEntries(
+			IList<IDictionaryEntryError> errors, Dictionary<string, int> indexCounts)
+		{
+			return new Dictionary<string, string>
+			{
+				{ ModLocalization.HighVoltageLineNameKey, m_Name },
+				{ ModLocalization.HighVoltageLineDescriptionKey, m_Description },
+				{ ModLocalization.HighVoltageNodeNameKey, m_Name },
+				{ ModLocalization.HighVoltageNodeDescriptionKey, m_Description },
 			};
 		}
 

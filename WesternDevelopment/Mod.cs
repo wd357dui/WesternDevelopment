@@ -2,6 +2,7 @@
 using Colossal.Logging;
 using Game;
 using Game.Modding;
+using Game.Prefabs;
 using Game.SceneFlow;
 using System.IO;
 
@@ -39,6 +40,7 @@ namespace WesternDevelopment
 			foreach (var localeId in ModLocalization.Locales)
 			{
 				localizationManager.AddSource(localeId, new UpgradeLocale(localeId));
+				localizationManager.AddSource(localeId, new UltraHighVoltageLocale(localeId));
 				localizationManager.AddSource(localeId, new XpccCityNameSource(m_Setting, localeId));
 			}
 
@@ -46,6 +48,8 @@ namespace WesternDevelopment
 			// frame (CleanUpSystem), before the next PrefabUpdate can initialize them. Running
 			// after the Cleanup phase keeps the tag alive until the next frame's PrefabUpdate.
 			updateSystem.UpdateAfter<AdvancedDioxinUpgradeSystem>(SystemUpdatePhase.Cleanup);
+			updateSystem.UpdateAfter<UltraHighVoltageLineSystem>(SystemUpdatePhase.Cleanup);
+			updateSystem.UpdateAfter<UltraHighVoltageCostSystem, NetCompositionSystem>(SystemUpdatePhase.Modification4);
 
 			AssetDatabase.global.LoadSettings(nameof(WesternDevelopment), m_Setting, new Setting(this));
 
