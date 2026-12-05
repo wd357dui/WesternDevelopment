@@ -35,11 +35,12 @@ namespace WesternDevelopment
 			localizationManager.AddSource("zh-HANS", new SettingLocaleZH(m_Setting));
 			localizationManager.AddSource("zh-HANT", new SettingLocaleZHT(m_Setting));
 
-			// The upgrade strings and the optional city-name pool are provided for every
+			// Feature strings and the optional city-name pool are provided for every
 			// supported locale; the pool itself is only emitted while the setting is on.
 			foreach (var localeId in ModLocalization.Locales)
 			{
 				localizationManager.AddSource(localeId, new UpgradeLocale(localeId));
+				localizationManager.AddSource(localeId, new IncomeTaxLocale(localeId));
 				localizationManager.AddSource(localeId, new UltraHighVoltageLocale(localeId));
 				localizationManager.AddSource(localeId, new XpccCityNameSource(m_Setting, localeId));
 			}
@@ -62,11 +63,8 @@ namespace WesternDevelopment
 		public void OnDispose()
 		{
 			log.Info(nameof(OnDispose));
-			if (m_Setting != null)
-			{
-				m_Setting.UnregisterInOptionsUI();
-				m_Setting = null;
-			}
+			m_Setting?.UnregisterInOptionsUI();
+			m_Setting = null;
 		}
 	}
 }

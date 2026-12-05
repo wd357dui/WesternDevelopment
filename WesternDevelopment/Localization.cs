@@ -5,7 +5,8 @@ namespace WesternDevelopment
 {
 	/// <summary>
 	/// All localization for the mod lives here:
-	/// the dioxin upgrade strings, the XPCC city-name pool and the mod settings labels.
+	/// the dioxin upgrade, income-tax rename, ultra-high-voltage line,
+	/// XPCC city-name pool and mod settings labels.
 	/// </summary>
 	public static class ModLocalization
 	{
@@ -20,6 +21,18 @@ namespace WesternDevelopment
 		public const string UpgradeNameKey = "Assets.UPGRADE_NAME[" + UpgradePrefabName + "]";
 		public const string UpgradeDescriptionKey = "Assets.UPGRADE_DESCRIPTION[" + UpgradePrefabName + "]";
 
+		public const string IncomeTaxTaxationTitleKey = "EconomyPanel.TAXATION_RESIDENTIAL_TITLE";
+		public const string IncomeTaxAreaTitleKey = "EconomyPanel.TAX_AREA_TITLE[Residential]";
+		public const string IncomeTaxBudgetItemKey = "EconomyPanel.BUDGET_SUB_ITEM[TaxResidential]";
+		public const string IncomeTaxAreaDescriptionKey = "EconomyPanel.TAX_AREA_DESCRIPTION[Residential]";
+		public const string IncomeTaxBudgetDescriptionKey = "EconomyPanel.BUDGET_ITEM_DESCRIPTION[Taxes]";
+		public const string IncomeTaxStatisticKey = "Statistics.STATISTIC[IncomeTaxResidential]";
+		public const string IncomeTaxStatisticTitleKey = "StatisticsPanel.STAT_TITLE[IncomeTaxResidential]";
+		public const string IncomeTaxCombinedStatisticTitleKey = "StatisticsPanel.STAT_TITLE[TaxIncomeTaxResidential]";
+		public const string IncomeTaxTooltipDescriptionKey = "Budget.TOOLTIP_DESCRIPTION[Residential]";
+		public const string IncomeTaxTooltipTitleKey = "Budget.TOOLTIP_TITLE_TAX[Residential]";
+		public const string IncomeTaxRateDescriptionKey = "Budget.TOOLTIP_DESCRIPTION_TAX[Residential]";
+
 		public const string HighVoltageLinePrefabName = "Ultra High Voltage Line";
 		public const string HighVoltageNodePrefabName = "UltraHighVoltageLineNode";
 		public const string HighVoltageLineNameKey = "Assets.NAME[" + HighVoltageLinePrefabName + "]";
@@ -28,7 +41,7 @@ namespace WesternDevelopment
 		public const string HighVoltageNodeDescriptionKey = "Progression.NODE_DESCRIPTION[" + HighVoltageNodePrefabName + "]";
 
 		/// <summary>Shared display text for the line and its dev-tree node.</summary>
-		internal static readonly Dictionary<string, string[]> HighVoltageText = new Dictionary<string, string[]>
+		internal static readonly Dictionary<string, string[]> HighVoltageText = new()
 		{
 			["de-DE"] = new[] { "Höchstspannungsleitung", "Schwere Kabel, die Strom mit Höchstspannung zwischen Kraftwerken und Umspannwerken übertragen." },
 			["en-US"] = new[] { "Ultra-high-voltage Power Line", "Heavy cables for transferring ultra-high-voltage currents between power plants and transformer stations." },
@@ -46,7 +59,7 @@ namespace WesternDevelopment
 
 		/// <summary>Name and description per locale. The description uses the game's own
 		/// translated incineration-plant name to avoid introducing a synonym.</summary>
-		internal static readonly Dictionary<string, string[]> UpgradeText = new Dictionary<string, string[]>
+		internal static readonly Dictionary<string, string[]> UpgradeText = new()
 		{
 			["de-DE"] = new[]
 			{
@@ -109,6 +122,156 @@ namespace WesternDevelopment
 				"升級二噁英處理流程，降低該焚燒廠的空氣污染。",
 			},
 		};
+
+		/// <summary>Rename the wage-based residential tax to income tax. Entries are:
+		/// name, revenue, tooltip description, rate description, area description, budget description.</summary>
+		internal static readonly Dictionary<string, string[]> IncomeTaxText = new()
+		{
+			["de-DE"] = new[]
+			{
+				"Einkommensteuer",
+				"Einnahmen aus der Einkommensteuer",
+				"Einnahmen aus der Einkommensteuer.",
+				"Einkommensteuersatz.",
+				"Die Einkommensteuer wird von den monatlichen Löhnen der Bürger abgezogen.\r\n\r\nDie Steuerraten können individuell nach Bildungsabschluss der Bürger festgelegt werden.\r\n\r\nEine geringe Steuer bewegt Bürger dazu, in die Stadt zu ziehen. Niedrige Steuern sorgen außerdem dafür, dass Wohngebäude schneller einen Stufenaufstieg erlangen, da nach der Entrichtung von Unterhaltungskosten mehr Geld übrigbleibt.\r\n\r\nHöhere Steuern bringen mehr Geld in die Stadtkasse, können jedoch Bürger vertreiben, die nicht bereit sind, so viel zu bezahlen. Eine höhere Besteuerung verlangsamt den Stufenaufstieg der Wohngebäude, da nach Entrichtung der erforderlichen Ausgaben nur wenig Geld für Verbesserungen übrigbleibt.",
+				"Steuern werden von Haushalten und Unternehmen entrichtet.\r\n\r\nDie Einkommensteuer basiert auf monatlichen Löhnen. Gewerbesteuern auf monatlichen Gewinnen.\r\n\r\nGeringe Steuern ermutigen neue Bürger dazu, in die Stadt zu ziehen, und erhöhen die Erfolgswahrscheinlichkeit von Unternehmen. Geringe Steuern verhelfen Gebäuden zudem schneller zum Stufenaufstieg, da nach Entrichtung der Unterhaltungskosten mehr Geld übrigbleibt.\r\n\r\nHohe Steuern verschaffen der Stadtkasse mehr Geld, können jedoch Bürger vertreiben und Gewinne von Unternehmen stark beschneiden. Hohe Steuern sorgen für einen langsameren Stufenaufstieg von Gebäuden, da nach Entrichtung der Unterhaltungskosten weniger Geld übrigbleibt.",
+			},
+			["en-US"] = new[]
+			{
+				"Income Tax",
+				"Income Tax Revenue",
+				"Revenue from income tax.",
+				"Income tax rate.",
+				"Income tax is collected from citizens' monthly wages.\r\n\r\nTax rates can be set individually based on each citizen education level.\r\n\r\nLow taxes encourage citizens to move into the city. Lower taxes also help residential buildings level up faster, since more money is left over after upkeep expenses are paid.\r\n\r\nHigher taxes bring more money into the city’s treasury, but can drive away the citizens not willing to pay as much. Higher taxes also slow down residential building level ups, as there is less money left for improvement after expenses are paid.",
+				"Taxes are collected from households and companies.\r\n\r\nIncome tax is based on monthly wages. Company taxes are based on monthly profits.\r\n\r\nLow taxes encourage new citizens to move into the city, and increase companies' chances of becoming successful. Low taxes also help buildings level up faster, as more money is left over after the building upkeep expenses are paid.\r\n\r\nHigh taxes bring in more money for the city, but can drive away citizens, and they cut into companies' profits. High taxes also make building leveling up slower, since there is less cash left after paying for upkeep expenses.",
+			},
+			["es-ES"] = new[]
+			{
+				"Impuesto sobre la renta",
+				"Ingresos del impuesto sobre la renta",
+				"Ingresos del impuesto sobre la renta.",
+				"Tasa del impuesto sobre la renta.",
+				"El impuesto sobre la renta se recauda de los salarios mensuales de los ciudadanos.\r\n\r\nLas tasas de impuestos se pueden establecer individualmente según el nivel educativo de cada ciudadano.\r\n\r\nEl pago de menos impuestos incentiva a los ciudadanos a mudarse a la ciudad. También contribuye a que los edificios residenciales suban de nivel más rápido, ya que conservan más dinero tras el reembolso de los gastos de mantenimiento.\r\n\r\nEl pago de más impuestos aporta más dinero a las arcas de la ciudad, pero puede desalentar a los ciudadanos que no estén dispuestos a pagar tanto. También ralentiza la subida de nivel de los edificios residenciales, ya que conservan menos dinero para sus mejoras una vez reembolsados sus gastos.",
+				"Los impuestos se recaudan de las viviendas y las empresas.\r\n\r\nMientras que el impuesto sobre la renta se basa en el salario mensual, los impuestos empresariales lo hacen en las ganancias mensuales.\r\n\r\nEl pago de menos impuestos incentiva que se muden nuevos vecinos a la ciudad y aumenta la probabilidad de que las empresas prosperen. También contribuye a que los edificios suban de nivel más rápido, ya que conservan más dinero tras pagar sus gastos de mantenimiento.\r\n\r\nEl pago de más impuestos aporta más dinero a la ciudad, pero puede desalentar a los ciudadanos y que las empresas recorten sus beneficios. También ralentiza la subida de nivel de los edificios, pues conservan menos dinero una vez pagados sus gastos de mantenimiento.",
+			},
+			["fr-FR"] = new[]
+			{
+				"Impôt sur le revenu",
+				"Revenus provenant de l'impôt sur le revenu",
+				"Revenus provenant de l'impôt sur le revenu.",
+				"Taux de l'impôt sur le revenu.",
+				"L'impôt sur le revenu est prélevé sur les salaires mensuels des citoyens.\r\n\r\nLes taux d'imposition peuvent être fixés individuellement en fonction du niveau d'éducation de chaque citoyen.\r\n\r\nDes impôts peu élevés encouragent les citoyens à s'installer dans la ville. Ils permettent également aux bâtiments résidentiels de s'élever plus rapidement, puisqu'il reste plus d'argent après le paiement des frais d'entretien.\r\n\r\nDes impôts plus élevés apportent plus d'argent à la trésorerie de la ville, mais peuvent faire fuir les citoyens qui ne sont pas prêts à payer autant. Les impôts plus élevés ralentissent également la construction résidentielle, car il reste moins d'argent pour l'amélioration une fois les dépenses payées.",
+				"Les impôts sont perçus auprès des ménages et des entreprises.\r\n\r\nL'impôt sur le revenu est basé sur les salaires mensuels. L'impôt sur les sociétés est basé sur les bénéfices mensuels.\r\n\r\nDes impôts peu élevés encouragent les nouveaux citoyens à s'installer dans la ville et augmentent les chances de succès des entreprises. Des impôts peu élevés permettent également aux bâtiments de s'élever plus rapidement, car il reste plus d'argent une fois que les dépenses d'entretien des bâtiments ont été payées.\r\n\r\nDes impôts élevés rapportent plus d'argent à la ville, mais peuvent faire fuir les citoyens et réduisent les bénéfices des entreprises. Les impôts élevés ralentissent également la montée en niveau des bâtiments, car il reste moins d'argent après avoir payé les dépenses d'entretien.",
+			},
+			["it-IT"] = new[]
+			{
+				"Imposta sul reddito",
+				"Entrate derivanti dall'imposta sul reddito",
+				"Entrate derivanti dall'imposta sul reddito.",
+				"Aliquota dell'imposta sul reddito.",
+				"L'imposta sul reddito è detratta dagli stipendi mensili dei cittadini.\r\n\r\nLe aliquote fiscali possono essere stabilite singolarmente in base al livello di istruzione di ciascun cittadino.\r\n\r\nImposte basse incoraggiano i cittadini a trasferirsi in città. Imposte più basse aiutano anche gli edifici residenziali ad aumentare di livello più velocemente, poiché resta più denaro una volta pagate le spese di mantenimento.\r\n\r\nImposte più alte portano più denaro nelle casse cittadine, ma possono allontanare i cittadini non disposti a pagare così tanto. Le imposte più alte rallentano anche l'aumentare del livello degli edifici residenziali, poiché, una volta pagate le spese, è disponibile meno denaro per i miglioramenti.",
+				"Le imposte sono riscosse dalle unità abitative e dalle aziende.\r\n\r\nL'imposta sul reddito si basa sui salari mensili. Le imposte aziendali si basano sui profitti mensili.\r\n\r\nImposte basse incoraggiano i nuovi cittadini a trasferirsi in città e aumentano le possibilità di successo delle aziende. Imposte basse aiutano anche gli edifici ad aumentare di livello più velocemente, poiché resta più denaro una volta pagate le spese di mantenimento.\r\n\r\nImposte alte portano più denaro nelle casse cittadine, ma possono allontanare i cittadini e ridurre i profitti delle aziende. Imposte alte rallentano anche l'aumento di livello degli edifici, poiché, una volta pagate le spese, è disponibile meno denaro per la manutenzione.",
+			},
+			["ja-JP"] = new[]
+			{
+				"所得税",
+				"所得税収入",
+				"所得税による収入。",
+				"所得税の税率。",
+				"所得税は市民の月収から徴収されます。 税率は、各市民の教育レベルに応じて個別に設定できます。 税金が低いと、市民は都市に流入します。 また、維持費を差し引いた残額が多くなるため、住宅施設のレベルアップが速くなります。 税金が高いと、都市の財政に多くのお金が流れ込みますが、高い税金を払いたくない市民が離れていく可能性があります。 また、出費を差し引いた後に残る、生活向上のための資金が少なくなるため、住宅施設のレベルアップが遅くなります。",
+				"税金は世帯および企業から徴収されます。 所得税は月給を基準にします。法人税は月間利益を基準にします。 税金が低いと、市民は都市に流入し、 企業が金銭的に成功する確率が高くなります。 また、建物の維持費を差し引いた残額が多くなるため、建物のレベルアップが速くなります。 税金が高いと、都市の財政に多くのお金が流れ込みますが、市民が離れていく可能性があり、 また、企業の利益も下がります。 税金が高いと、維持費を差し引いた後に残る資金が少なくなるため、建物のレベルアップが遅くなります。",
+			},
+			["ko-KR"] = new[]
+			{
+				"소득세",
+				"소득세 수입",
+				"소득세로 얻는 수입입니다.",
+				"소득세 세율입니다.",
+				"소득세는 시민이 벌어들인 월급에서 징수합니다.\r\n\r\n세율은 시민 교육 수준에 따라 개별 설정할 수 있습니다.\r\n\r\n소득세가 낮으면 시민이 도시로 이주할 수 있게 장려하며, 유지비를 지불한 뒤에도 소득이 많이 남으므로 주거 건물 레벨을 빠르게 올릴 수 있습니다.\r\n\r\n소득세가 높으면 도시 자금을 많이 확보할 수 있지만, 유지비를 지불한 뒤에 남는 소득이 줄어들기 때문에 주거 건물 레벨이 오르는 속도가 감소합니다.",
+				"세금은 각 가구와 회사로부터 징수합니다.\r\n\r\n소득세는 월급을 기준으로 징수하며, 법인세는 월 매출에서 징수합니다.\r\n\r\n세금이 낮으면 도시로 새 시민이 이주할 수 있도록 장려하며, 회사의 사업 성공 확률도 올라갑니다. 또한 유지비를 지불한 뒤에도 소득이 많이 남으므로 건물 레벨을 빠르게 올릴 수 있습니다.\r\n\r\n세금이 높으면 도시 자금을 많이 확보할 수 있지만 시민이 도시 바깥으로 이주하게 되며, 회사 재정 확보가 어려워집니다. 또한 유지비를 지불한 뒤에 남는 소득이 줄어들기 때문에 건물 레벨이 오르는 속도가 감소합니다.",
+			},
+			["pl-PL"] = new[]
+			{
+				"Podatek dochodowy",
+				"Dochody z podatku dochodowego",
+				"Dochody z podatku dochodowego.",
+				"Stawka podatku dochodowego.",
+				"Podatki dochodowe są pobierane z miesięcznych dochodów obywateli.\r\n\r\nMożesz ustalić odmienne podatki dla obywateli o różnym stopniu wykształcenia.\r\n\r\nNiskie podatki zachęcają nowych obywateli do osiedlania się w mieście, wspierają też szybszy rozwój budynków mieszkalnych, gdyż obywatele zachowują więcej pieniędzy po opłaceniu wszystkich kosztów.\r\n\r\nWysokie podatki zwiększają dochód miasta, lecz mogą odstraszyć obywateli, którzy nie chcą ponosić tak dużych opłat. Spowalniają również rozwój budynków mieszkalnych, gdyż obywatelom pozostaje mniej środków po opłaceniu wszystkich kosztów.",
+				"Podatki są pobierane od gospodarstw domowych i firm.\r\n\r\nPodatki dochodowe zależą od miesięcznych wynagrodzeń. Podatki dla firm zależą od ich miesięcznych przychodów.\r\n\r\nNiskie podatki zachęcają nowych obywateli do osiedlania się w mieście i zwiększają szanse firm na sukces. Przyspieszają też rozwój budynków, ponieważ po opłaceniu wszystkich kosztów zostaje dla nich więcej pieniędzy.\r\n\r\nWysokie podatki oznaczają większy budżet miasta, lecz mogą zniechęcać obywateli i zmniejszać zyski firm. Spowalniają też rozwój budynków, ponieważ po opłaceniu wszystkich kosztów zostaje dla nich mniej pieniędzy.",
+			},
+			["pt-BR"] = new[]
+			{
+				"Imposto de renda",
+				"Receita do imposto de renda",
+				"Receita do imposto de renda.",
+				"Taxa do imposto de renda.",
+				"O imposto de renda é coletado dos salários mensais dos cidadãos.\r\n\r\nAs taxas de impostos podem ser definidas individualmente com base em cada nível de educação dos cidadãos.\r\n\r\nImpostos baixos encorajam novos cidadãos a morarem na cidade. Impostos mais baixos também ajudam as estruturas residenciais a subir de nível mais rápido, porque sobra mais dinheiro depois do pagamento das despesas de manutenção.\r\n\r\nImpostos mais altos geram mais dinheiro para o tesouro da cidade, mas podem afugentar os cidadãos que não quiserem pagar tão caro. Impostos mais altos também desaceleram a subida de nível de estruturas residenciais, porque há menos dinheiro de sobra para aprimoramentos depois do pagamento das despesas.",
+				"Impostos são coletados das residências e empresas.\r\n\r\nO imposto de renda é baseado nos salários mensais. Os impostos das empresas são baseados nos lucros mensais.\r\n\r\nImpostos baixos encorajam novos cidadãos a morarem na cidade e aumentam as chances de sucesso das empresas. Também ajudam as estruturas a subir de nível mais rápido, porque sobra mais dinheiro depois de pagar as despesas.\r\n\r\nImpostos altos geram mais dinheiro para a prefeitura, mas podem afugentar os cidadãos que não quiserem pagar tão caro e reduzem os lucros das empresas. Também desaceleram a subida de nível de estruturas, porque há menos dinheiro de sobra para aprimoramentos depois do pagamento das despesas.",
+			},
+			["ru-RU"] = new[]
+			{
+				"Подоходный налог",
+				"Доходы от подоходного налога",
+				"Доходы от подоходного налога.",
+				"Ставка подоходного налога.",
+				"Подоходный налог взимается с ежемесячной заработной платы горожан.\r\n\r\nНалоговые ставки могут устанавливаться индивидуально в зависимости от уровня образования каждого горожанина.\r\n\r\nНизкие налоги побуждают горожан переезжать в город, а также помогают жилым зданиям быстрее повышать уровень, поскольку после расходов на содержание остается больше денег.\r\n\r\nБолее высокие налоги приносят больше денег в казну города, но могут оттолкнуть горожан, не желающих столько платить, а также замедляют повышение уровня жилых зданий, поскольку после расходов остается меньше денег на улучшение.",
+				"Налоги собираются с домохозяйств и компаний.\r\n\r\nПодоходный налог зависит от ежемесячной заработной платы. Налоги с компаний зависят от ежемесячной прибыли. Низкие налоги побуждают новых горожан переезжать в город и повышают шансы компаний на успех.\r\n\r\nНизкие налоги также помогают зданиям развиваться быстрее, так как после расходов на содержание у здания остается больше денег. Высокие налоги приносят городу больше денег, но могут оттолкнуть горожан и сокращают прибыль компаний.\r\n\r\nВысокие налоги также замедляют повышение уровня зданий, поскольку после расходов на содержание у здания остается меньше денег.",
+			},
+			["zh-HANS"] = new[]
+			{
+				"所得税",
+				"所得税收入",
+				"来自所得税的收入。",
+				"所得税税率。",
+				"所得税从市民的每月薪资中扣除。\r\n\r\n税率可根据每位市民的教育水平单独设定。\r\n\r\n低税收会鼓励市民搬入城中。此外，低税收还能有助于住宅建筑更快升级，因为在支付完维护费用后会剩下更多的钱。\r\n\r\n高税收可为城市带来更多的钱，但同时也会将那些不愿意支付高昂税费的市民拒之门外。此外，高税收还会减缓住宅建筑的升级，因为在支付完费用后，可用于改善的资金已所剩无几。",
+				"税收是向家庭和公司征收所得。\r\n\r\n所得税取决于每月薪资。公司税取决于每月利润。\r\n\r\n低税收会鼓励新的市民搬入城中，并提升公司取得成功的几率。此外，低税收还能有助于建筑更快升级，因为在支付完维护费用后会剩下更多的钱。\r\n\r\n高税收可为城市带来更多的钱，但可能赶走市民，并削减公司的利润。此外，高税收还会减缓建筑的升级速度，因为在支付完费用后，可用的资金已所剩无几。",
+			},
+			["zh-HANT"] = new[]
+			{
+				"所得稅",
+				"所得稅收入",
+				"來自所得稅的收入。",
+				"所得稅稅率。",
+				"所得稅會從市民的月薪徵收。\r\n\r\n稅率可以依照市民的教育水準分別設定。\r\n\r\n低稅率會吸引市民搬入城市，而由於支付必要開支後剩下的金錢較多，也會加速住宅升級。\r\n\r\n高稅率可增加城市的收入，但會促使不願支付的市民遷出，而由於支付完必要開支後剩下的金錢較少，住宅升級速度也會跟著減緩。",
+				"稅收徵收自家庭與公司。\r\n\r\n所得稅會根據月薪徵收，公司稅則是根據每月淨利。\r\n\r\n低稅率會吸引市民搬入城市，並提升公司經營成功的機率。而由於支付必要開支後剩下的金錢較多，也會加速建築升級。\r\n\r\n高稅率可增加城市的收入，但會促使市民遷出，也會減少公司毛利率。而由於支付完必要開支後剩下的金錢較少，建築升級速度也會跟著減緩。",
+			},
+		};
+	}
+
+	/// <summary>Renames the wage-based residential tax in the native economy UI.</summary>
+	public class IncomeTaxLocale : IDictionarySource
+	{
+		private readonly string[] m_Text;
+
+		public IncomeTaxLocale(string localeId)
+		{
+			if (!ModLocalization.IncomeTaxText.TryGetValue(localeId, out var text))
+				text = ModLocalization.IncomeTaxText["en-US"];
+			m_Text = text;
+		}
+
+		public IEnumerable<KeyValuePair<string, string>> ReadEntries(
+			IList<IDictionaryEntryError> errors, Dictionary<string, int> indexCounts)
+		{
+			return new Dictionary<string, string>
+			{
+				{ ModLocalization.IncomeTaxTaxationTitleKey, m_Text[0] },
+				{ ModLocalization.IncomeTaxAreaTitleKey, m_Text[0] },
+				{ ModLocalization.IncomeTaxBudgetItemKey, m_Text[0] },
+				{ ModLocalization.IncomeTaxAreaDescriptionKey, m_Text[4] },
+				{ ModLocalization.IncomeTaxBudgetDescriptionKey, m_Text[5] },
+				{ ModLocalization.IncomeTaxStatisticKey, m_Text[1] },
+				{ ModLocalization.IncomeTaxStatisticTitleKey, m_Text[0] },
+				{ ModLocalization.IncomeTaxCombinedStatisticTitleKey, m_Text[0] },
+				{ ModLocalization.IncomeTaxTooltipDescriptionKey, m_Text[2] },
+				{ ModLocalization.IncomeTaxTooltipTitleKey, m_Text[0] },
+				{ ModLocalization.IncomeTaxRateDescriptionKey, m_Text[3] },
+			};
+		}
+
+		public void Unload()
+		{
+		}
 	}
 
 	/// <summary>Localization source for the dioxin upgrade, one instance per locale.</summary>
@@ -187,18 +350,12 @@ namespace WesternDevelopment
 		public XpccCityNameSource(Setting setting, string localeId)
 		{
 			m_Setting = setting;
-			switch (localeId)
+			m_Names = localeId switch
 			{
-				case "zh-HANS":
-					m_Names = BuildChinese(traditional: false);
-					break;
-				case "zh-HANT":
-					m_Names = BuildChinese(traditional: true);
-					break;
-				default:
-					m_Names = BuildEnglish();
-					break;
-			}
+				"zh-HANS" => BuildChinese(traditional: false),
+				"zh-HANT" => BuildChinese(traditional: true),
+				_ => BuildEnglish(),
+			};
 		}
 
 		public IEnumerable<KeyValuePair<string, string>> ReadEntries(

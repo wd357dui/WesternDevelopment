@@ -222,7 +222,7 @@ namespace WesternDevelopment
 				for (int i = 0; i < entities.Length; i++)
 				{
 					if (!m_PrefabSystem.TryGetPrefab<PrefabBase>(entities[i], out var candidate) ||
-						!(candidate is DevTreeNodePrefab node))
+						candidate is not DevTreeNodePrefab node)
 						continue;
 
 					if ((node.m_IconPrefab != null && node.m_IconPrefab.name == iconBuildingName) ||

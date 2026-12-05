@@ -1,9 +1,7 @@
 using Colossal.Entities;
 using Colossal.UI;
-using Colossal.UI.Binding;
 using Game;
 using Game.Prefabs;
-using Game.UI.InGame;
 using Unity.Collections;
 using Unity.Entities;
 
@@ -185,10 +183,8 @@ namespace WesternDevelopment
 				Mod.log.Warn("Upgrade clone has no UIObject component; cannot set custom icon");
 			}
 
-			var serviceUpgrade = upgrade.GetComponent<ServiceUpgrade>();
-			if (serviceUpgrade == null)
-				serviceUpgrade = upgrade.AddComponent<ServiceUpgrade>();
-
+			var serviceUpgrade = upgrade.GetComponent<ServiceUpgrade>()
+				?? upgrade.AddComponent<ServiceUpgrade>();
 			serviceUpgrade.m_Buildings = new[] { building };
 			serviceUpgrade.m_UpgradeCost = 50000u;
 			serviceUpgrade.m_XPReward = 10;
