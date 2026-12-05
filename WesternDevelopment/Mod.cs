@@ -28,9 +28,19 @@ namespace WesternDevelopment
 
 			m_Setting = new Setting(this);
 			m_Setting.RegisterInOptionsUI();
-			GameManager.instance.localizationManager.AddSource("en-US", new LocaleEN(m_Setting));
-			GameManager.instance.localizationManager.AddSource("en-US", new WesternDevelopmentLocaleEN());
-			GameManager.instance.localizationManager.AddSource("zh-HANS", new WesternDevelopmentLocaleZH());
+
+			var localizationManager = GameManager.instance.localizationManager;
+			localizationManager.AddSource("en-US", new SettingLocaleEN(m_Setting));
+			localizationManager.AddSource("zh-HANS", new SettingLocaleZH(m_Setting));
+			localizationManager.AddSource("zh-HANT", new SettingLocaleZHT(m_Setting));
+
+			// The upgrade strings and the optional city-name pool are provided for every
+			// supported locale; the pool itself is only emitted while the setting is on.
+			foreach (var localeId in ModLocalization.Locales)
+			{
+				localizationManager.AddSource(localeId, new UpgradeLocale(localeId));
+				localizationManager.AddSource(localeId, new XpccCityNameSource(m_Setting, localeId));
+			}
 
 			// Prefabs created during a normal frame lose their "Created" tag at the end of that
 			// frame (CleanUpSystem), before the next PrefabUpdate can initialize them. Running
@@ -38,6 +48,11 @@ namespace WesternDevelopment
 			updateSystem.UpdateAfter<AdvancedDioxinUpgradeSystem>(SystemUpdatePhase.Cleanup);
 
 			AssetDatabase.global.LoadSettings(nameof(WesternDevelopment), m_Setting, new Setting(this));
+
+			// Sources added before the settings loaded may have been read with the default
+			// (disabled) value; rebuild the active locale now that the toggle state is known.
+			if (m_Setting.UseXpccCityNames)
+				localizationManager.ReloadActiveLocale();
 		}
 
 		public void OnDispose()
