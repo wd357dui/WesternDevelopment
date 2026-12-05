@@ -11,8 +11,7 @@ namespace WesternDevelopment
 			return new Dictionary<string, string>
 			{
 				{ "Assets.UPGRADE_NAME[IncinerationPlant01 Advanced Dioxin Treatment]", "Advanced Dioxin Treatment" },
-				{ "Assets.UPGRADE_DESCRIPTION[IncinerationPlant01 Advanced Dioxin Treatment]", "Upgrades the dioxin treatment process, reducing the plant's ground and air pollution." },
-				{ "WesternDevelopment.UI.POLLUTION_REDUCED_HINT", "Emissions reduced by 50%." },
+				{ "Assets.UPGRADE_DESCRIPTION[IncinerationPlant01 Advanced Dioxin Treatment]", "Upgrades the dioxin treatment process, reducing the plant's air pollution." },
 			};
 		}
 
@@ -28,8 +27,7 @@ namespace WesternDevelopment
 			return new Dictionary<string, string>
 			{
 				{ "Assets.UPGRADE_NAME[IncinerationPlant01 Advanced Dioxin Treatment]", "高级二噁英处理" },
-				{ "Assets.UPGRADE_DESCRIPTION[IncinerationPlant01 Advanced Dioxin Treatment]", "升级高级二噁英处理流程，降低该焚烧厂的土地污染与空气污染。" },
-				{ "WesternDevelopment.UI.POLLUTION_REDUCED_HINT", "排污已降低 50%。" },
+				{ "Assets.UPGRADE_DESCRIPTION[IncinerationPlant01 Advanced Dioxin Treatment]", "升级二噁英处理流程，降低该焚烧厂的空气污染。" },
 			};
 		}
 

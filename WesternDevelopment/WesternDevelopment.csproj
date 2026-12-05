@@ -81,14 +81,11 @@
 		<Exec Command="$(ModPostProcessorArgs)" LogStandardErrorAsError="true" EnvironmentVariables="DOTNET_ROLL_FORWARD=Major" />
 	</Target>
 
-	<!-- Copy the compiled UI mod next to the assembly so both ship in one mod folder. -->
-	<Target Name="CopyUIModFiles" AfterTargets="DeployWIP">
+	<!-- Copy raw mod assets (e.g. custom upgrade icons) next to the assembly into images/. -->
+	<Target Name="CopyModAssets" AfterTargets="DeployWIP">
 		<ItemGroup>
-			<UIModFiles Include="$(MSBuildProjectDirectory)\..\UI\dist\**\*.*" />
-			<!-- Raw assets shipped alongside the UI (e.g. custom upgrade icons). -->
-			<ModAssetFiles Include="$(MSBuildProjectDirectory)\..\UI\src\assets\**\*.*" />
+			<ModAssetFiles Include="$(MSBuildProjectDirectory)\Assets\**\*.*" />
 		</ItemGroup>
-		<Copy SourceFiles="@(UIModFiles)" DestinationFiles="@(UIModFiles->'$(DeployDir)\%(RecursiveDir)%(Filename)%(Extension)')" />
 		<Copy SourceFiles="@(ModAssetFiles)" DestinationFiles="@(ModAssetFiles->'$(DeployDir)\images\%(Filename)%(Extension)')" />
 	</Target>
 

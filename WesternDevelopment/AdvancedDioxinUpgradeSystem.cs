@@ -1,4 +1,5 @@
 using Colossal.Entities;
+using Colossal.UI;
 using Colossal.UI.Binding;
 using Game;
 using Game.Prefabs;
@@ -30,6 +31,7 @@ namespace WesternDevelopment
 		private bool m_Verified;
 		private bool m_MissingLogged;
 		private int m_FrameCounter;
+		private bool m_IconHostRegistered;
 
 		/// <summary>Entity of the generated upgrade prefab, or <see cref="Entity.Null"/>.</summary>
 		public Entity UpgradePrefabEntity { get; private set; } = Entity.Null;
@@ -43,6 +45,8 @@ namespace WesternDevelopment
 
 		protected override void OnUpdate()
 		{
+			RegisterIconHost();
+
 			if (m_UpgradePrefab != null && m_PrefabSystem.TryGetEntity(m_UpgradePrefab, out var entity))
 			{
 				UpgradePrefabEntity = entity;
@@ -78,6 +82,24 @@ namespace WesternDevelopment
 				Mod.log.Error($"Could not find prefab '{SourceUpgradeName}' or '{BuildingPrefabName}'");
 				m_MissingLogged = true;
 			}
+		}
+
+		private void RegisterIconHost()
+		{
+			if (m_IconHostRegistered || UIManager.instance == null)
+				return;
+
+			var uiSystem = UIManager.defaultUISystem;
+			if (uiSystem == null)
+				return;
+
+			string modDirectory = Mod.ModDirectory;
+			if (string.IsNullOrEmpty(modDirectory))
+				return;
+
+			uiSystem.AddHostLocation("western-dev", modDirectory);
+			m_IconHostRegistered = true;
+			Mod.log.Info($"Registered icon host 'western-dev' at '{modDirectory}'");
 		}
 
 		private bool TryCreateUpgrade()
@@ -149,13 +171,12 @@ namespace WesternDevelopment
 
 			// Replace the inherited (source prefab) icon with the custom dioxin icon shipped
 			// with the mod. The SVG is deployed next to the assembly into an "images" folder
-			// (see CopyUIModFiles in the csproj); the game registers the mod folder under the
-			// cohtml "ui-mods" host location, and UIExtensions.ResolveUri passes any non
-			// assetdb://global URI through unchanged, so this URL reaches <img src> verbatim.
+			// (see CopyModAssets in the csproj). RegisterIconHost exposes that directory through
+			// a dedicated cohtml host; ResolveUri passes this non-assetdb URI to <img src> verbatim.
 			var uiObject = upgrade.GetComponent<UIObject>();
 			if (uiObject != null)
 			{
-				const string iconUri = "coui://ui-mods/images/dioxin.svg";
+				const string iconUri = "coui://western-dev/images/dioxin.svg";
 				uiObject.m_Icon = iconUri;
 				Mod.log.Info($"Set upgrade icon m_Icon='{iconUri}' (ResolveUri='{Colossal.UI.UIExtensions.ResolveUri(iconUri)}')");
 			}
@@ -174,7 +195,7 @@ namespace WesternDevelopment
 			serviceUpgrade.m_ForbidMultiple = true;
 
 			var modifier = upgrade.AddOrGetComponent<PollutionModifier>();
-			modifier.m_GroundPollutionMultiplier = PollutionMultiplier;
+			modifier.m_GroundPollutionMultiplier = 0f;   // only air pollution is reduced
 			modifier.m_AirPollutionMultiplier = PollutionMultiplier;
 			modifier.m_NoisePollutionMultiplier = 0f;
 
@@ -183,7 +204,8 @@ namespace WesternDevelopment
 			// garbage load. ServiceConsumption.m_Upkeep > 0 is what makes ServiceUpgrade emit
 			// ServiceUpkeepData (see ServiceUpgrade.GetPrefabComponents).
 			var consumption = upgrade.AddOrGetComponent<ServiceConsumption>();
-			consumption.m_Upkeep = 25000;
+			// The detail panel shows m_Upkeep / 2 per month, so 50000 displays as 25,000/月.
+			consumption.m_Upkeep = 50000;
 			consumption.m_ElectricityConsumption = 0;
 			consumption.m_WaterConsumption = 0;
 			consumption.m_GarbageAccumulation = 0;

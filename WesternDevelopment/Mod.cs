@@ -3,12 +3,17 @@ using Colossal.Logging;
 using Game;
 using Game.Modding;
 using Game.SceneFlow;
+using System.IO;
 
 namespace WesternDevelopment
 {
 	public class Mod : IMod
 	{
 		public static ILog log = LogManager.GetLogger($"{nameof(WesternDevelopment)}.{nameof(Mod)}").SetShowsErrorsInUI(false);
+
+		/// <summary>Folder the mod was loaded from. Assembly.Location is empty in-game.</summary>
+		public static string ModDirectory { get; private set; }
+
 		private Setting m_Setting;
 
 		public void OnLoad(UpdateSystem updateSystem)
@@ -16,7 +21,10 @@ namespace WesternDevelopment
 			log.Info(nameof(OnLoad));
 
 			if (GameManager.instance.modManager.TryGetExecutableAsset(this, out var asset))
+			{
 				log.Info($"Current mod asset at {asset.path}");
+				ModDirectory = Path.GetDirectoryName(asset.path);
+			}
 
 			m_Setting = new Setting(this);
 			m_Setting.RegisterInOptionsUI();
@@ -28,7 +36,6 @@ namespace WesternDevelopment
 			// frame (CleanUpSystem), before the next PrefabUpdate can initialize them. Running
 			// after the Cleanup phase keeps the tag alive until the next frame's PrefabUpdate.
 			updateSystem.UpdateAfter<AdvancedDioxinUpgradeSystem>(SystemUpdatePhase.Cleanup);
-			updateSystem.UpdateAt<PollutionReductionUISystem>(SystemUpdatePhase.UIUpdate);
 
 			AssetDatabase.global.LoadSettings(nameof(WesternDevelopment), m_Setting, new Setting(this));
 		}
