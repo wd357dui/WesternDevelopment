@@ -342,10 +342,12 @@ namespace WesternDevelopment
 	{
 		private readonly Colossal.Localization.LocalizationManager m_Manager;
 		private readonly string m_Suffix;
+		private readonly string m_LocaleId;
 
 		public StateOwnedLocale(Colossal.Localization.LocalizationManager manager, string localeId)
 		{
 			m_Manager = manager;
+			m_LocaleId = localeId;
 			m_Suffix = localeId switch
 			{
 				"zh-HANS" => "（国有）",
@@ -358,11 +360,25 @@ namespace WesternDevelopment
 			IList<IDictionaryEntryError> errors, Dictionary<string, int> indexCounts)
 		{
 			var entries = new Dictionary<string, string>();
+			AddBudgetEntries(entries);
 			AddEntries(entries, StateOwnedBuildingSystem.ClonedNames);
 			AddEntries(entries, StateOwnedAreaSystem.ClonedNames);
 			return entries;
 		}
 
+		private void AddBudgetEntries(Dictionary<string, string> entries)
+		{
+			var (name, description) = m_LocaleId switch
+			{
+				"zh-HANS" => ("国有分红", "国有建筑按分红率上缴城市财政的收入。"),
+				"zh-HANT" => ("國有分紅", "國有建築按分紅率上繳城市財政的收入。"),
+				_ => ("State-Owned Dividend", "Income paid to the city by state-owned buildings."),
+			};
+			var id = BudgetUIShared.ItemId;
+			entries["EconomyPanel.BUDGET_ITEM[" + id + "]"] = name;
+			entries["EconomyPanel.BUDGET_ITEM_DESCRIPTION[" + id + "]"] = description;
+			entries["EconomyPanel.BUDGET_SUB_ITEM[" + id + "]"] = name;
+		}
 		private void AddEntries(Dictionary<string, string> entries, IReadOnlyDictionary<string, string> clones)
 		{
 			foreach (var pair in clones)
