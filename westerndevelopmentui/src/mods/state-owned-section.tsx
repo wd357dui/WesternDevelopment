@@ -42,14 +42,22 @@ const selectedCompanyThisMonthProfit$ = bindValue<number>("StateOwned", "selecte
 const selectedCompanyLastMonthProfit$ = bindValue<number>("StateOwned", "selectedCompanyLastMonthProfit", 0);
 const setSelectedRate = bindTriggerWithArgs<[number]>("StateOwned", "setSelectedRate");
 
-const NativeMoneyValue = ({ value, unit }: { value: number; unit: string }) => {
+const NativeMoneyValue = ({
+    value,
+    unit,
+    signed,
+}: {
+    value: number;
+    unit: string;
+    signed?: boolean;
+}) => {
     const NumberComponent = LocalizedNumber;
     if (!NumberComponent)
         return <span>{value}</span>;
     const className = signStyle ? signStyle(value) : undefined;
     return (
         <span className={className}>
-            <NumberComponent value={value} unit={unit} signed={false} />
+            <NumberComponent value={value} unit={unit} signed={signed === true && value !== 0} />
         </span>
     );
 };
@@ -90,7 +98,7 @@ const transformCompanySection = (
         isValidElement(props.right) && containsMoneyValue(props.right, profit, "moneyPerMonth")) {
         const profitRow = cloneElement(node as ReactElement<any>, {
             left: "预计盈利",
-            tooltip: "按当前产能、效率和市场价格估算的每月利润，不是已实现利润",
+            tooltip: "按当前产能、效率和市场价格估算的每月利润",
         });
         return (
             <>
@@ -99,17 +107,17 @@ const transformCompanySection = (
                     key="wd-this-month-profit"
                     subRow
                     disableFocus
-                    left="本月盈利"
+                    left="本月实际盈利"
                     right={<NativeMoneyValue value={thisMonthProfit} unit="money" />}
-                    tooltip="本月至今公司净资产（现金 + 库存 + 货物）相对月初的实际变化，不是预测"
+                    tooltip="本月至今公司净资产（现金 + 库存 + 货物）相对月初的变化"
                 />
                 <InfoRow
                     key="wd-last-month-profit"
                     subRow
                     disableFocus
-                    left="上月盈利"
+                    left="上月实际盈利"
                     right={<NativeMoneyValue value={lastMonthProfit} unit="money" />}
-                    tooltip="上一个日历月的实际净资产变化"
+                    tooltip="上月的实际净资产变化"
                 />
             </>
         );
@@ -146,6 +154,8 @@ const transformCompanySection = (
 type SectionProps = {
     rate?: number;
     profit?: number;
+    paidThisMonth?: number;
+    lastMonthPaid?: number;
 };
 
 /**
@@ -203,7 +213,7 @@ export const registerStateOwnedSection = (registry: ModuleRegistry) => {
         return (
             <InfoSectionFoldout
                 initialExpanded={true}
-                tooltip="国有建筑按分红率把公司月利润上缴城市财政；分红率可在 0% 到上限之间调整。"
+                tooltip="国有建筑每月按分红率将公司利润上缴城市。"
                 header={
                     <InfoRow
                         uppercase
@@ -228,7 +238,17 @@ export const registerStateOwnedSection = (registry: ModuleRegistry) => {
                 <InfoRow
                     left="预计分红"
                     right={<NativeMoneyValue value={expectedMonthlyDividend} unit="moneyPerMonth" />}
-                    tooltip="按公司当前月利润投影与分红率估算，单位为每月"
+                    tooltip="该建筑本月预计上缴的分红。金额会随公司经营状况变化。"
+                />
+                <InfoRow
+                    left="本月实际分红"
+                    right={<NativeMoneyValue value={props.paidThisMonth ?? 0} unit="money" signed />}
+                    tooltip="本月从该建筑实际收到的分红。"
+                />
+                <InfoRow
+                    left="上月实际分红"
+                    right={<NativeMoneyValue value={props.lastMonthPaid ?? 0} unit="money" signed />}
+                    tooltip="上月从该建筑实际收到的分红。"
                 />
             </InfoSectionFoldout>
         );

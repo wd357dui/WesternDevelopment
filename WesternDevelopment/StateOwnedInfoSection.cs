@@ -17,6 +17,8 @@ namespace WesternDevelopment
 	{
 		private int m_Rate;
 		private int m_Profit;
+		private int m_PaidThisMonth;
+		private int m_LastMonthPaid;
 		private bool m_LoggedSelection;
 
 		protected override string group => "StateOwnedSection";
@@ -25,6 +27,8 @@ namespace WesternDevelopment
 		{
 			m_Rate = 0;
 			m_Profit = 0;
+			m_PaidThisMonth = 0;
+			m_LastMonthPaid = 0;
 		}
 
 		[Preserve]
@@ -41,10 +45,22 @@ namespace WesternDevelopment
 
 		protected override void OnProcess()
 		{
-			if (!EntityManager.TryGetComponent<StateOwnedBuildingData>(selectedEntity, out var data))
+			if (!EntityManager.TryGetComponent<StateOwnedBuildingData>(selectedEntity, out var legacy))
 				return;
 
-			m_Rate = data.m_DividendRate;
+			if (EntityManager.TryGetComponent<WesternDevelopmentBuildingState>(selectedEntity, out var state))
+			{
+				m_Rate = state.m_DividendRate;
+				m_PaidThisMonth = ToInt(state.m_PaidThisMonth);
+				m_LastMonthPaid = ToInt(state.m_LastMonthPaid);
+			}
+			else
+			{
+				m_Rate = legacy.m_DividendRate;
+				m_PaidThisMonth = 0;
+				m_LastMonthPaid = 0;
+			}
+
 			m_Profit = 0;
 
 			// The company statistic is the same monthly projection the dividend system uses,
@@ -68,7 +84,9 @@ namespace WesternDevelopment
 			if (!m_LoggedSelection)
 			{
 				m_LoggedSelection = true;
-				Mod.LogSummary($"StateOwnedInfoSection processing selected state-owned building: rate={m_Rate} profit={m_Profit}");
+				Mod.LogSummary(
+					$"StateOwnedInfoSection processing selected state-owned building: " +
+					$"rate={m_Rate} profit={m_Profit} paidThisMonth={m_PaidThisMonth}");
 			}
 		}
 
@@ -78,7 +96,14 @@ namespace WesternDevelopment
 			writer.Write(m_Rate);
 			writer.PropertyName("profit");
 			writer.Write(m_Profit);
+			writer.PropertyName("paidThisMonth");
+			writer.Write(m_PaidThisMonth);
+			writer.PropertyName("lastMonthPaid");
+			writer.Write(m_LastMonthPaid);
 		}
+
+		private static int ToInt(long value) =>
+			value > int.MaxValue ? int.MaxValue : (int)value;
 
 		[Preserve]
 		public StateOwnedInfoSection()

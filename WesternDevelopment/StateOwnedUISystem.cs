@@ -63,12 +63,21 @@ namespace WesternDevelopment
 			var entity = m_SelectedInfoSystem.selectedEntity;
 			if (entity == Entity.Null || !EntityManager.HasComponent<StateOwnedBuildingData>(entity))
 				return -1;
-			var rate = EntityManager.GetComponentData<StateOwnedBuildingData>(entity).m_DividendRate;
-			if (rate < 0)
+
+			if (EntityManager.TryGetComponent<WesternDevelopmentBuildingState>(entity, out var state))
+			{
+				if (state.m_DividendRate < 0)
+					return 0;
+				if (state.m_DividendRate > 0)
+					return state.m_DividendRate;
+			}
+
+			// Not migrated yet: show the global default this building would inherit.
+			var legacy = EntityManager.GetComponentData<StateOwnedBuildingData>(entity).m_DividendRate;
+			if (legacy < 0)
 				return 0;
-			if (rate > 0)
-				return rate;
-			// Zero means "not initialized yet": show the global default this building would inherit.
+			if (legacy > 0)
+				return legacy;
 			var isIndustry = !EntityManager.HasComponent<Signature>(entity);
 			return isIndustry
 				? Mod.Settings?.IndustryDividendRate ?? 30
@@ -86,6 +95,14 @@ namespace WesternDevelopment
 			if (entity == Entity.Null || !EntityManager.HasComponent<StateOwnedBuildingData>(entity))
 				return -1;
 
+			if (EntityManager.TryGetComponent<WesternDevelopmentBuildingState>(entity, out var state))
+			{
+				if (state.m_RateCeiling < 0)
+					return 0;
+				return state.m_RateCeiling > 100 ? 100 : state.m_RateCeiling;
+			}
+
+			// Not migrated yet: keep the old behavior so the slider still works this frame.
 			var isIndustry = !EntityManager.HasComponent<Signature>(entity);
 			var ceiling = isIndustry
 				? Mod.Settings?.IndustryDividendRate ?? 30
@@ -144,13 +161,21 @@ namespace WesternDevelopment
 			var ceiling = GetSelectedMaxRate();
 			if (rate > ceiling)
 				rate = ceiling;
+			var stored = rate <= 0 ? -1 : rate;
 
-			var data = EntityManager.GetComponentData<StateOwnedBuildingData>(entity);
-			// Zero disables payouts; store it as the negative sentinel so the lazy inheritance
-			// in StateOwnedDividendSystem does not overwrite an explicit 0% with the global default.
-			data.m_DividendRate = rate <= 0 ? -1 : rate;
-			EntityManager.SetComponentData(entity, data);
-			Mod.LogVerbose($"State-owned rate set: entity={entity.Index} rate={data.m_DividendRate} ceiling={ceiling}");
+			if (EntityManager.TryGetComponent<WesternDevelopmentBuildingState>(entity, out var state))
+			{
+				state.m_DividendRate = stored;
+				EntityManager.SetComponentData(entity, state);
+			}
+			else
+			{
+				// The dividend system will migrate this value into the base state next update.
+				var data = EntityManager.GetComponentData<StateOwnedBuildingData>(entity);
+				data.m_DividendRate = stored;
+				EntityManager.SetComponentData(entity, data);
+			}
+			Mod.LogVerbose($"State-owned rate set: entity={entity.Index} rate={stored} ceiling={ceiling}");
 		}
 
 		/// <summary>PlayerMoney is already capped at 2e9, so the only risk is the long totals.</summary>

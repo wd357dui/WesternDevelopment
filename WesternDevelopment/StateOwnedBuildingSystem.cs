@@ -133,9 +133,9 @@ namespace WesternDevelopment
 					clone.Remove<ObsoleteIdentifiers>();
 
 					var owned = clone.AddOrGetComponent<StateOwnedBuilding>();
-					owned.m_DividendRate = isExtractor
-						? ExtractorDividendRate
-						: DefaultDividendRate;
+					// 0 means "resolve from the current settings when the instance is first
+					// migrated into WesternDevelopmentBuildingState".
+					owned.m_DividendRate = 0;
 
 					var placeable = clone.AddOrGetComponent<PlaceableObject>();
 					placeable.m_ConstructionCost = ConstructionCost;

@@ -136,7 +136,7 @@ export const StateOwnedPanel = () => {
             {RichTooltip ? (
                 <RichTooltip
                     title="西部大开发"
-                    description="查看国有建筑的分红率、城市分红收入和预计月分红。"
+                    description="查看国有建筑的分红率、实际分红与本月预计分红。"
                 >
                     {entryButton}
                 </RichTooltip>
@@ -161,12 +161,23 @@ export const StateOwnedPanel = () => {
                                 <PanelSectionRow
                                     left="预计分红"
                                     right={<MoneyValue value={expectedDividend} unit="moneyPerMonth" signed={false} />}
-                                    tooltip="全城国有公司按当前月利润投影与分红率估算，单位为每月"
+                                    tooltip="国有建筑本月预计上缴城市的分红。金额会随公司经营状况变化。"
                                 />
-                                <PanelSectionRow left="本月分红" right={<MoneyValue value={paidThisMonth} />} />
-                                <PanelSectionRow left="上月分红" right={<MoneyValue value={lastMonthPaid} />} />
-                                <PanelSectionRow left="累计分红" right={<MoneyValue value={totalPaid} />} />
-                                <PanelSectionRow left="国有建筑" right={String(buildings)} />
+                                <PanelSectionRow
+                                    left="本月实际分红"
+                                    right={<MoneyValue value={paidThisMonth} />}
+                                    tooltip="本月国有建筑实际缴纳的分红。"
+                                />
+                                <PanelSectionRow
+                                    left="上月实际分红"
+                                    right={<MoneyValue value={lastMonthPaid} />}
+                                    tooltip="上月国有建筑实际缴纳的分红。"
+                                />
+                                <PanelSectionRow
+                                    left="国有建筑"
+                                    right={String(buildings)}
+                                    tooltip="当前纳入国有化分红的建筑数量。"
+                                />
                             </PanelSection>
                         </Panel>
                     </div>
