@@ -18,6 +18,9 @@
 		<Reference Include="Colossal.Core">
 			<Private>false</Private>
 		</Reference>
+		<Reference Include="Colossal.Collections">
+			<Private>false</Private>
+		</Reference>
 		<Reference Include="Colossal.Logging">
 			<Private>false</Private>
 		</Reference>
@@ -73,15 +76,24 @@
 		<None Include="$(ModTargetsFile)" Link="Properties\Mod.targets" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <PackageReference Include="Lib.Harmony" Version="2.4.3" />
+	</ItemGroup>
+
 	<!--
 		This machine has no .NET 6 runtime installed, which the toolchain's post processor
 		requires. Allowing a major-version roll-forward lets it run on the installed runtime.
 		(Overrides the target with the same name from Mod.targets.)
 	-->
+	<!--
+		This mod is pure managed code: no [BurstCompile] jobs and no custom job structs, so the mod
+		post processor's Burst AOT + Cecil IL passes are unnecessary. Those passes also cannot handle
+		0Harmony.dll — Burst crashes hashing its IL metadata (BadImageFormatException: Read out of
+		bounds, on every Harmony version), and the Cecil pass fails to resolve Harmony references when
+		the assembly is excluded. The game loads a mod as a plain managed DLL, so skip the processor.
+	-->
 	<Target Name="RunModPostProcessor" AfterTargets="AfterBuild" Condition="'$(NeedBuild)'">
-		<Error Condition="!Exists('$(ModPostProcessorFullPath)')" Text="Post processor not found, please check the path: $(ModPostProcessorFullPath)" />
-		<Message Text="Run post processor: $(ModPostProcessorArgs)" Importance="high" />
-		<Exec Command="$(ModPostProcessorArgs)" LogStandardErrorAsError="true" EnvironmentVariables="DOTNET_ROLL_FORWARD=Major" />
+		<Message Text="Skipping mod post processor (pure managed mod using Harmony; Burst/Cecil cannot process 0Harmony)." Importance="high" />
 	</Target>
 
 	<!-- Copy raw mod assets (e.g. custom upgrade icons) next to the assembly into images/. -->
@@ -90,6 +102,15 @@
 			<ModAssetFiles Include="$(MSBuildProjectDirectory)\Assets\**\*.*" />
 		</ItemGroup>
 		<Copy SourceFiles="@(ModAssetFiles)" DestinationFiles="@(ModAssetFiles->'$(DeployDir)\images\%(Filename)%(Extension)')" />
+	</Target>
+
+	<!--
+		Build the UI bundle into the same deploy folder. UI mod id matches this project's
+		target name, so webpack writes <target>.mjs next to the assembly. Must run after
+		DeployWIP because that target removes and recreates the deploy directory.
+	-->
+	<Target Name="BuildUI" AfterTargets="DeployWIP" Condition="'$(NeedBuild)'">
+		<Exec Command="npm run build" WorkingDirectory="$(MSBuildProjectDirectory)\..\westerndevelopmentui" />
 	</Target>
 
 </Project>

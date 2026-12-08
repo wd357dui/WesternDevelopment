@@ -364,3 +364,16 @@ FodyWeavers.xsd
 
 # CS2 modding toolchain / Unity generated folders
 [Ll]ibrary/
+
+# Node / webpack
+dist/
+.cache/
+.vite/
+*.local
+.esproj.user
+.npm/
+.yarn/
+.pnp.*
+.parcel-cache/
+storybook-static/
+coverage/

@@ -1,0 +1,399 @@
+using System.Text;
+using Colossal.Entities;
+using Game;
+using Game.Buildings;
+using Game.City;
+using Game.Companies;
+using Game.Economy;
+using Game.Prefabs;
+using Game.Simulation;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace WesternDevelopment
+{
+	/// <summary>
+	/// Pays a share of each state-owned building's projected monthly profit to the city treasury.
+	/// Settlement follows <see cref="CompanyEconomyStatisticSystem"/>: every company is recalculated
+	/// <c>kUpdatesPerDay</c> times per day, and this system settles right after each of those updates.
+	/// </summary>
+	public partial class StateOwnedDividendSystem : GameSystemBase
+	{
+		/// <summary>Profit statistics are rebuilt this many times per day, per company.</summary>
+		private const int kUpdatesPerDay = 128;
+
+		/// <summary>Update groups used by the economy statistics system.</summary>
+		private const int kUpdateGroups = 16;
+
+		private const int kMinimumReserve = 1000;
+		private const int kReserveWageDays = 3;
+
+		/// <summary>Total money paid by this system, used by the budget panel.</summary>
+		public static long TotalDividendPaid { get; private set; }
+
+		/// <summary>Money paid during the current in-game month, exposed to the UI.</summary>
+		public static long PaidThisMonth { get; private set; }
+
+		/// <summary>Money paid during the previous in-game month, exposed to the UI.</summary>
+		public static long LastMonthPaid { get; private set; }
+
+		/// <summary>Number of state-owned building entities seen by the last update.</summary>
+		public static int TrackedBuildings { get; private set; }
+
+		/// <summary>
+		/// City-wide projection: sum of each state-owned company's monthly profit projection
+		/// times its building's dividend rate. It is an estimate based on current stats, not
+		/// money already received.
+		/// </summary>
+		public static int ExpectedMonthlyDividend { get; private set; }
+
+		private CitySystem m_CitySystem;
+		private SimulationSystem m_SimulationSystem;
+		private PrefabSystem m_PrefabSystem;
+		private EntityQuery m_BuildingQuery;
+		private EntityQuery m_EconomyParameterQuery;
+		private bool m_StartLogged;
+		private uint m_NextDiagnosticFrame;
+
+		protected override void OnCreate()
+		{
+			base.OnCreate();
+			m_CitySystem = World.GetOrCreateSystemManaged<CitySystem>();
+			m_SimulationSystem = World.GetOrCreateSystemManaged<SimulationSystem>();
+			m_PrefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
+			m_BuildingQuery = GetEntityQuery(
+				ComponentType.ReadWrite<StateOwnedBuildingData>(),
+				ComponentType.Exclude<PrefabData>());
+			m_EconomyParameterQuery = GetEntityQuery(ComponentType.ReadOnly<EconomyParameterData>());
+			Mod.LogSummary("StateOwnedDividendSystem created");
+		}
+
+		public override int GetUpdateInterval(SystemUpdatePhase phase)
+		{
+			return 262144 / (kUpdatesPerDay * kUpdateGroups);
+		}
+
+		protected override void OnUpdate()
+		{
+			var city = m_CitySystem.City;
+
+			// Only report once a city is actually loaded: the system also updates on the main menu.
+			if (!m_StartLogged && city != Entity.Null)
+			{
+				m_StartLogged = true;
+				m_NextDiagnosticFrame = m_SimulationSystem.frameIndex + 2048u;
+				Mod.LogSummary(
+					$"Dividend system running: economyParams={!m_EconomyParameterQuery.IsEmptyIgnoreFilter}, " +
+					$"stateOwnedEntities={m_BuildingQuery.CalculateEntityCount()}");
+			}
+			if (city == Entity.Null || m_EconomyParameterQuery.IsEmptyIgnoreFilter)
+				return;
+
+			if (!EntityManager.HasComponent<WesternDevelopmentCityState>(city))
+			{
+				EntityManager.AddComponentData(city, new WesternDevelopmentCityState
+				{
+					m_Version = WesternDevelopmentCityState.CurrentVersion,
+				});
+			}
+			var ledger = EntityManager.GetComponentData<WesternDevelopmentCityState>(city);
+			if (ledger.m_Version == 0)
+				ledger.m_Version = WesternDevelopmentCityState.CurrentVersion;
+			// Load persisted values. Old saves without the ledger start from zero.
+			TotalDividendPaid = ledger.m_TotalPaid;
+			PaidThisMonth = ledger.m_PaidThisMonth;
+			LastMonthPaid = ledger.m_LastMonthPaid;
+
+			var buildings = m_BuildingQuery.ToEntityArray(Allocator.Temp);
+			try
+			{
+				TrackedBuildings = buildings.Length;
+				if (buildings.Length == 0)
+				{
+					ExpectedMonthlyDividend = 0;
+					return;
+				}
+
+				// City-wide expected payout from the current monthly profit projections.
+				// This is independent of the per-tick settlement below.
+				var expected = 0f;
+				for (var i = 0; i < buildings.Length; i++)
+				{
+					var building = buildings[i];
+					var data = EntityManager.GetComponentData<StateOwnedBuildingData>(building);
+					if (data.m_DividendRate == 0)
+					{
+						var isIndustry = !EntityManager.HasComponent<Signature>(building);
+						data.m_DividendRate = isIndustry
+							? Mod.Settings?.IndustryDividendRate ?? 30
+							: Mod.Settings?.SignatureDividendRate ?? 50;
+						EntityManager.SetComponentData(building, data);
+					}
+					if (data.m_DividendRate <= 0 || !EntityManager.HasBuffer<Renter>(building))
+						continue;
+
+					var renters = EntityManager.GetBuffer<Renter>(building);
+					for (var r = 0; r < renters.Length; r++)
+					{
+						var company = renters[r].m_Renter;
+						if (company == Entity.Null ||
+							!EntityManager.TryGetComponent<CompanyStatisticData>(company, out var statistic))
+							continue;
+						if (statistic.m_Profit > 0)
+							expected += statistic.m_Profit * data.m_DividendRate / 100f;
+					}
+				}
+				ExpectedMonthlyDividend = (int)math.round(expected);
+
+				var updateFrame = SimulationUtils.GetUpdateFrame(
+					m_SimulationSystem.frameIndex, kUpdatesPerDay, kUpdateGroups);
+				var parameters = m_EconomyParameterQuery.GetSingleton<EconomyParameterData>();
+				var verbose = Mod.LogLevel >= ModLogLevel.Verbose;
+				if (verbose && m_SimulationSystem.frameIndex >= m_NextDiagnosticFrame)
+				{
+					m_NextDiagnosticFrame = m_SimulationSystem.frameIndex + 16384u;
+					LogDiagnosticSnapshot(buildings, updateFrame, ref parameters);
+				}
+				var playerMoney = EntityManager.GetComponentData<PlayerMoney>(city);
+				var paidTotal = 0;
+				var paidLog = new StringBuilder();
+
+				for (var i = 0; i < buildings.Length; i++)
+				{
+					var building = buildings[i];
+					var data = EntityManager.GetComponentData<StateOwnedBuildingData>(building);
+					// Archetype components start with default values on spawned entities; ComponentBase
+					// .Initialize only initialized the prefab entity. Zero therefore means "inherit the
+					// current global default" (and also migrates existing saves). Settings changes only
+					// affect buildings created afterwards; existing buildings keep their stored rate.
+					// A negative rate disables payouts.
+					if (data.m_DividendRate == 0)
+					{
+						// Signature buildings carry the Signature component, specialised-industry
+						// buildings do not, which is how we pick between the two global defaults.
+						var isIndustry = !EntityManager.HasComponent<Signature>(building);
+						data.m_DividendRate = isIndustry
+							? Mod.Settings?.IndustryDividendRate ?? 30
+							: Mod.Settings?.SignatureDividendRate ?? 50;
+						EntityManager.SetComponentData(building, data);
+					}
+					if (data.m_DividendRate <= 0)
+						continue;
+					if (!EntityManager.HasBuffer<Renter>(building))
+						continue;
+
+					var renters = EntityManager.GetBuffer<Renter>(building);
+					var changed = false;
+					for (var r = 0; r < renters.Length; r++)
+					{
+						var company = renters[r].m_Renter;
+						if (company == Entity.Null ||
+							!EntityManager.HasComponent<CompanyStatisticData>(company) ||
+							!EntityManager.HasBuffer<Resources>(company) ||
+							!EntityManager.HasComponent<UpdateFrame>(company))
+							continue;
+						if (EntityManager.GetSharedComponent<UpdateFrame>(company).m_Index != updateFrame)
+							continue;
+
+						var statistic = EntityManager.GetComponentData<CompanyStatisticData>(company);
+						if (statistic.m_Profit <= 0)
+							continue;
+
+						// m_Profit is the projected profit for one whole day. Each company is
+						// recalculated kUpdatesPerDay times per day, so one update owes 1/128 of it.
+						data.m_Accumulator +=
+							statistic.m_Profit / (float)kUpdatesPerDay * data.m_DividendRate / 100f;
+						var due = (int)data.m_Accumulator;
+						if (due <= 0)
+						{
+							// The accumulated remainder is still below one unit; persist it.
+							changed = true;
+							continue;
+						}
+
+						// Whole units belong to this settlement only. Discard any unpaid part instead
+						// of turning it into long-term debt; only the fractional remainder is carried.
+						// This also clears the oversized debts saved by the previous implementation.
+						data.m_Accumulator -= due;
+						var resources = EntityManager.GetBuffer<Resources>(company);
+						var cash = EconomyUtils.GetResources(Resource.Money, resources);
+						var available = math.max(0, cash - GetReserve(company, ref parameters));
+						var pay = math.min(due, available);
+						if (pay > 0)
+						{
+							EconomyUtils.AddResources(Resource.Money, -pay, resources);
+							// Add back our dividend when reporting actual company value change:
+							// it is a distribution, not an operating expense.
+							if (EntityManager.HasComponent<WesternDevelopmentCompanyState>(company))
+							{
+								var state = EntityManager.GetComponentData<WesternDevelopmentCompanyState>(company);
+								state.m_OwnDividendThisMonth += pay;
+								EntityManager.SetComponentData(company, state);
+							}
+
+							playerMoney.Add(pay);
+							paidTotal += pay;
+							var paidName = "<none>";
+							if (EntityManager.HasComponent<PrefabRef>(building))
+							{
+								var prefabEntity = EntityManager.GetComponentData<PrefabRef>(building).m_Prefab;
+								if (m_PrefabSystem.TryGetPrefab<PrefabBase>(prefabEntity, out var paidPrefab))
+									paidName = paidPrefab.name;
+							}
+							paidLog.Append($" [{paidName}: +{pay}]");
+						}
+						changed = true;
+					}
+
+					if (changed)
+						EntityManager.SetComponentData(building, data);
+				}
+
+				if (paidTotal > 0)
+				{
+					EntityManager.SetComponentData(city, playerMoney);
+					TotalDividendPaid += paidTotal;
+					PaidThisMonth += paidTotal;
+					if (verbose)
+						Mod.log.Info($"Dividend PAID +{paidTotal}:{paidLog.ToString()}");
+				}
+
+				// One in-game day is one calendar month (24h = 1 month in the city date display).
+				// At each month boundary, roll the current month's total into "last month" so the
+				// panel can show both without double counting.
+				var month = m_SimulationSystem.frameIndex / 262144u;
+				if ((int)month != ledger.m_Month)
+				{
+					ledger.m_Month = (int)month;
+					LastMonthPaid = PaidThisMonth;
+					PaidThisMonth = 0;
+					ledger.m_LastMonthPaid = LastMonthPaid;
+					ledger.m_PaidThisMonth = 0;
+					var sb = new StringBuilder();
+					sb.Append($"Dividend month {month}: lastMonth={LastMonthPaid} total={TotalDividendPaid}");
+					if (verbose)
+						sb.Append(" |");
+					for (var i = 0; verbose && i < buildings.Length && i < 8; i++)
+					{
+						var building = buildings[i];
+						var data = EntityManager.GetComponentData<StateOwnedBuildingData>(building);
+						var prefabName = "<none>";
+						if (EntityManager.HasComponent<PrefabRef>(building))
+						{
+							var prefabEntity = EntityManager.GetComponentData<PrefabRef>(building).m_Prefab;
+							if (m_PrefabSystem.TryGetPrefab<PrefabBase>(prefabEntity, out var pb))
+								prefabName = pb.name;
+						}
+						var profit = 0;
+						var cash = -1;
+						var reserve = -1;
+						if (EntityManager.HasBuffer<Renter>(building))
+						{
+							var renters = EntityManager.GetBuffer<Renter>(building);
+							for (var r = 0; r < renters.Length; r++)
+							{
+								var company = renters[r].m_Renter;
+								if (company == Entity.Null)
+									continue;
+								if (EntityManager.HasComponent<CompanyStatisticData>(company))
+									profit = EntityManager.GetComponentData<CompanyStatisticData>(company).m_Profit;
+								if (EntityManager.HasBuffer<Resources>(company))
+								{
+									var resources = EntityManager.GetBuffer<Resources>(company);
+									cash = EconomyUtils.GetResources(Resource.Money, resources);
+									reserve = GetReserve(company, ref parameters);
+								}
+								break;
+							}
+						}
+						sb.Append($" [{prefabName}: p={profit} c={cash} r={reserve} a={data.m_Accumulator:F2}]");
+					}
+					Mod.LogSummary(sb.ToString());
+				}
+
+				// Persist the ledger for the next save/load.
+				ledger.m_TotalPaid = TotalDividendPaid;
+				ledger.m_PaidThisMonth = PaidThisMonth;
+				ledger.m_LastMonthPaid = LastMonthPaid;
+				EntityManager.SetComponentData(city, ledger);
+			}
+			finally
+			{
+				buildings.Dispose();
+			}
+		}
+
+		/// <summary>Temporary one-shot dump of the exact entities used by dividend settlement.</summary>
+		private void LogDiagnosticSnapshot(
+			NativeArray<Entity> buildings,
+			uint updateFrame,
+			ref EconomyParameterData parameters)
+		{
+			Mod.log.Info(
+				$"Dividend snapshot: frame={m_SimulationSystem.frameIndex}, updateFrame={updateFrame}, buildings={buildings.Length}");
+			for (var i = 0; i < buildings.Length && i < 8; i++)
+			{
+				var building = buildings[i];
+				var data = EntityManager.GetComponentData<StateOwnedBuildingData>(building);
+				var prefabName = "<none>";
+				if (EntityManager.HasComponent<PrefabRef>(building) &&
+					m_PrefabSystem.TryGetPrefab<PrefabBase>(
+						EntityManager.GetComponentData<PrefabRef>(building).m_Prefab, out var prefab))
+					prefabName = prefab.name;
+
+				var detail = string.Empty;
+				if (EntityManager.HasBuffer<Renter>(building))
+				{
+					var renters = EntityManager.GetBuffer<Renter>(building);
+					detail = $" renters={renters.Length}";
+					for (var r = 0; r < renters.Length && r < 3; r++)
+					{
+						var company = renters[r].m_Renter;
+						if (company == Entity.Null)
+						{
+							detail += $" [r{r}: null]";
+							continue;
+						}
+
+						var hasStat = EntityManager.HasComponent<CompanyStatisticData>(company);
+						var hasResources = EntityManager.HasBuffer<Resources>(company);
+						var hasFrame = EntityManager.HasComponent<UpdateFrame>(company);
+						var statistic = hasStat ? EntityManager.GetComponentData<CompanyStatisticData>(company) : default;
+						var companyFrame = hasFrame ? EntityManager.GetSharedComponent<UpdateFrame>(company).m_Index : 999u;
+						var cash = hasResources
+							? EconomyUtils.GetResources(Resource.Money, EntityManager.GetBuffer<Resources>(company))
+							: -1;
+						var reserve = hasResources ? GetReserve(company, ref parameters) : -1;
+						var available = hasResources ? math.max(0, cash - reserve) : -1;
+						var due = (int)(data.m_Accumulator +
+							math.max(0, statistic.m_Profit) / (float)kUpdatesPerDay * data.m_DividendRate / 100f);
+						detail +=
+							$" [r{r}: stat={hasStat}, res={hasResources}, frame={companyFrame}/{updateFrame}, " +
+							$"profit={statistic.m_Profit}, income={statistic.m_Income}, cash={cash}, " +
+							$"reserve={reserve}, available={available}, due={due}]";
+					}
+				}
+				else
+				{
+					detail = " no-renter-buffer";
+				}
+
+				Mod.log.Info(
+					$"Dividend snapshot: '{prefabName}' entity={building.Index}, rate={data.m_DividendRate}, " +
+					$"accumulator={data.m_Accumulator:F3}{detail}");
+			}
+		}
+
+		/// <summary>Cash the company must keep to pay wages; never touched by dividends.</summary>
+		private int GetReserve(Entity company, ref EconomyParameterData parameters)
+		{
+			var wage = 0;
+			if (EntityManager.HasBuffer<Employee>(company))
+				wage = EconomyUtils.CalculateTotalWage(EntityManager.GetBuffer<Employee>(company), ref parameters);
+			// CalculateTotalWage returns a monthly wage, so keep only a few days of it.
+			return math.max(kMinimumReserve, wage * kReserveWageDays / 30);
+		}
+	}
+}
+

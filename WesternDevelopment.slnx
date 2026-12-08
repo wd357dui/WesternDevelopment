@@ -1,3 +1,7 @@
 <Solution>
   <Project Path="WesternDevelopment/WesternDevelopment.csproj" />
+  <Project Path="westerndevelopmentui/westerndevelopmentui.esproj">
+    <Build />
+    <Deploy />
+  </Project>
 </Solution>

@@ -160,7 +160,7 @@ namespace WesternDevelopment
 			m_LinePrefab = line;
 			if (m_PrefabSystem.TryGetEntity(line, out var registeredLineEntity))
 				LinePrefabEntity = registeredLineEntity;
-			Mod.log.Info(
+			Mod.LogSummary(
 				$"Registered '{LinePrefabName}' ({LineCapacity / 10000} MW) and '{NodePrefabName}' " +
 				$"(cost {NodeCost}, position {node.m_HorizontalPosition}/{node.m_VerticalPosition})");
 			return true;
@@ -204,7 +204,7 @@ namespace WesternDevelopment
 			int capacity = EntityManager.TryGetComponent<ElectricityConnectionData>(lineEntity, out var connection)
 				? connection.m_Capacity
 				: 0;
-			Mod.log.Info(
+			Mod.LogSummary(
 				$"Ultra-high-voltage line initialized: capacity={capacity}, nodeCost={nodeData.m_Cost}, " +
 				$"nodeRequirement={hasRequirement}, inToolbarGroup={inToolbarGroup}, " +
 				$"lineLocked={EntityManager.HasEnabledComponent<Locked>(lineEntity)}, " +
@@ -228,7 +228,7 @@ namespace WesternDevelopment
 					if ((node.m_IconPrefab != null && node.m_IconPrefab.name == iconBuildingName) ||
 						node.name == fallbackNodeName)
 					{
-						Mod.log.Info($"Found dev-tree node '{node.name}' at {node.m_HorizontalPosition}/{node.m_VerticalPosition}");
+						Mod.LogSummary($"Found dev-tree node '{node.name}' at {node.m_HorizontalPosition}/{node.m_VerticalPosition}");
 						return node;
 					}
 				}
@@ -249,7 +249,7 @@ namespace WesternDevelopment
 				{
 					if (m_PrefabSystem.TryGetPrefab<PrefabBase>(entities[i], out var candidate) && candidate.name == name)
 					{
-						Mod.log.Info($"Found prefab '{candidate.name}' of type {candidate.GetType().Name}");
+						Mod.LogSummary($"Found prefab '{candidate.name}' of type {candidate.GetType().Name}");
 						prefab = candidate;
 						return true;
 					}

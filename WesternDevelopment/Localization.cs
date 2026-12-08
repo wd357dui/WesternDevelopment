@@ -335,6 +335,52 @@ namespace WesternDevelopment
 	}
 
 	/// <summary>
+	/// Names for the generated state-owned building variants. The original name is read from the
+	/// active dictionary so it stays correct in every locale; the suffix marks the state-owned copy.
+	/// </summary>
+	public class StateOwnedLocale : IDictionarySource
+	{
+		private readonly Colossal.Localization.LocalizationManager m_Manager;
+		private readonly string m_Suffix;
+
+		public StateOwnedLocale(Colossal.Localization.LocalizationManager manager, string localeId)
+		{
+			m_Manager = manager;
+			m_Suffix = localeId switch
+			{
+				"zh-HANS" => "（国有）",
+				"zh-HANT" => "（國有）",
+				_ => " (State-owned)",
+			};
+		}
+
+		public IEnumerable<KeyValuePair<string, string>> ReadEntries(
+			IList<IDictionaryEntryError> errors, Dictionary<string, int> indexCounts)
+		{
+			var entries = new Dictionary<string, string>();
+			AddEntries(entries, StateOwnedBuildingSystem.ClonedNames);
+			AddEntries(entries, StateOwnedAreaSystem.ClonedNames);
+			return entries;
+		}
+
+		private void AddEntries(Dictionary<string, string> entries, IReadOnlyDictionary<string, string> clones)
+		{
+			foreach (var pair in clones)
+			{
+				var originalKey = "Assets.NAME[" + pair.Value + "]";
+				var name = m_Manager.activeDictionary.TryGetValue(originalKey, out var original)
+					? original
+					: pair.Value;
+				entries["Assets.NAME[" + pair.Key + "]"] = name + m_Suffix;
+			}
+		}
+
+		public void Unload()
+		{
+		}
+	}
+
+	/// <summary>
 	/// Replaces the game's random city-name pool (Assets.CITY_NAME:index) with the
 	/// Xinjiang Production and Construction Corps divisions and their cities.
 	/// Chinese names are used for the Chinese locales; every other locale gets the
@@ -479,6 +525,17 @@ namespace WesternDevelopment
 				{ m_Setting.GetOptionLabelLocaleID(nameof(Setting.UseXpccCityNames)), "Use XPCC city names" },
 				{ m_Setting.GetOptionDescLocaleID(nameof(Setting.UseXpccCityNames)), "Replace the random city-name pool with Xinjiang Production and Construction Corps divisions and cities." },
 
+				{ m_Setting.GetOptionLabelLocaleID(nameof(Setting.LogLevel)), "Log level" },
+				{ m_Setting.GetOptionDescLocaleID(nameof(Setting.LogLevel)), "Diagnostic logging detail. Errors only = errors/warnings; Errors + Briefings = one-shot events + per-month dividend summary; Errors + Details = also every recurring dividend settlement." },
+				{ m_Setting.GetEnumValueLocaleID(ModLogLevel.None), "Errors only" },
+				{ m_Setting.GetEnumValueLocaleID(ModLogLevel.Summary), "Errors + Briefings" },
+				{ m_Setting.GetEnumValueLocaleID(ModLogLevel.Verbose), "Errors + Details" },
+
+				{ m_Setting.GetOptionLabelLocaleID(nameof(Setting.SignatureDividendRate)), "Signature building default dividend" },
+				{ m_Setting.GetOptionDescLocaleID(nameof(Setting.SignatureDividendRate)), "Default share of monthly profit paid by newly built state-owned signature buildings. Existing buildings keep their own rate." },
+				{ m_Setting.GetOptionLabelLocaleID(nameof(Setting.IndustryDividendRate)), "Industry building default dividend" },
+				{ m_Setting.GetOptionDescLocaleID(nameof(Setting.IndustryDividendRate)), "Default share of monthly profit paid by newly built state-owned specialised-industry buildings. Existing buildings keep their own rate." },
+
 				{ m_Setting.GetOptionLabelLocaleID(nameof(Setting.IntSlider)), "Int slider" },
 				{ m_Setting.GetOptionDescLocaleID(nameof(Setting.IntSlider)), $"Use int property with getter and setter and [{nameof(Game.Settings.SettingsUISliderAttribute)}] to get int slider" },
 
@@ -518,6 +575,16 @@ namespace WesternDevelopment
 				{ m_Setting.GetOptionGroupLocaleID(Setting.kToggleGroup), "开关" },
 				{ m_Setting.GetOptionLabelLocaleID(nameof(Setting.UseXpccCityNames)), "使用兵团城市名" },
 				{ m_Setting.GetOptionDescLocaleID(nameof(Setting.UseXpccCityNames)), "将随机城市名池替换为新疆生产建设兵团的师与市名称（影响新建城市时的随机名）。" },
+				{ m_Setting.GetOptionLabelLocaleID(nameof(Setting.LogLevel)), "日志级别" },
+				{ m_Setting.GetOptionDescLocaleID(nameof(Setting.LogLevel)), "诊断日志详细程度。仅错误=错误/警告；错误+简报=一次性事件+分红每月总结；错误+详情=额外记录分红每次结算。" },
+				{ m_Setting.GetEnumValueLocaleID(ModLogLevel.None), "仅错误" },
+				{ m_Setting.GetEnumValueLocaleID(ModLogLevel.Summary), "错误 + 简报" },
+				{ m_Setting.GetEnumValueLocaleID(ModLogLevel.Verbose), "错误 + 详情" },
+
+				{ m_Setting.GetOptionLabelLocaleID(nameof(Setting.SignatureDividendRate)), "地标建筑默认分红率" },
+				{ m_Setting.GetOptionDescLocaleID(nameof(Setting.SignatureDividendRate)), "新建国有地标建筑每月利润上缴的默认比例。已有建筑保留各自的分红率。" },
+				{ m_Setting.GetOptionLabelLocaleID(nameof(Setting.IndustryDividendRate)), "产业建筑默认分红率" },
+				{ m_Setting.GetOptionDescLocaleID(nameof(Setting.IndustryDividendRate)), "新建国有专业化产业建筑每月利润上缴的默认比例。已有建筑保留各自的分红率。" },
 			};
 		}
 
@@ -545,6 +612,16 @@ namespace WesternDevelopment
 				{ m_Setting.GetOptionGroupLocaleID(Setting.kToggleGroup), "開關" },
 				{ m_Setting.GetOptionLabelLocaleID(nameof(Setting.UseXpccCityNames)), "使用兵團城市名" },
 				{ m_Setting.GetOptionDescLocaleID(nameof(Setting.UseXpccCityNames)), "將隨機城市名池替換為新疆生產建設兵團的師與市名稱（影響新建城市時的隨機名）。" },
+				{ m_Setting.GetOptionLabelLocaleID(nameof(Setting.LogLevel)), "日誌級別" },
+				{ m_Setting.GetOptionDescLocaleID(nameof(Setting.LogLevel)), "診斷日誌詳細程度。僅錯誤=錯誤/警告；錯誤+簡報=一次性事件+分紅每月總結；錯誤+詳情=額外記錄分紅每次結算。" },
+				{ m_Setting.GetEnumValueLocaleID(ModLogLevel.None), "僅錯誤" },
+				{ m_Setting.GetEnumValueLocaleID(ModLogLevel.Summary), "錯誤 + 簡報" },
+				{ m_Setting.GetEnumValueLocaleID(ModLogLevel.Verbose), "錯誤 + 詳情" },
+
+				{ m_Setting.GetOptionLabelLocaleID(nameof(Setting.SignatureDividendRate)), "地標建築預設分紅率" },
+				{ m_Setting.GetOptionDescLocaleID(nameof(Setting.SignatureDividendRate)), "新建國有地標建築每月利潤上繳的預設比例。已有建築保留各自的分紅率。" },
+				{ m_Setting.GetOptionLabelLocaleID(nameof(Setting.IndustryDividendRate)), "產業建築預設分紅率" },
+				{ m_Setting.GetOptionDescLocaleID(nameof(Setting.IndustryDividendRate)), "新建國有專業化產業建築每月利潤上繳的預設比例。已有建築保留各自的分紅率。" },
 			};
 		}
 

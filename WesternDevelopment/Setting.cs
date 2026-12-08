@@ -39,6 +39,17 @@ namespace WesternDevelopment
 		[SettingsUISection(kSection, kToggleGroup)]
 		public bool UseXpccCityNames { get; set; }
 
+		[SettingsUISection(kSection, kDropdownGroup)]
+		public ModLogLevel LogLevel { get; set; } = ModLogLevel.Summary;
+
+		[SettingsUISlider(min = 0, max = 100, step = 1, scalarMultiplier = 1, unit = Unit.kPercentage)]
+		[SettingsUISection(kSection, kSliderGroup)]
+		public int SignatureDividendRate { get; set; } = 50;
+
+		[SettingsUISlider(min = 0, max = 100, step = 1, scalarMultiplier = 1, unit = Unit.kPercentage)]
+		[SettingsUISection(kSection, kSliderGroup)]
+		public int IndustryDividendRate { get; set; } = 30;
+
 		[SettingsUISlider(min = 0, max = 100, step = 1, scalarMultiplier = 1, unit = Unit.kDataMegabytes)]
 		[SettingsUISection(kSection, kSliderGroup)]
 		public int IntSlider { get; set; }
@@ -75,6 +86,9 @@ namespace WesternDevelopment
 			IntDropdown = 0;
 			EnumDropdown = SomeEnum.Value1;
 			UseXpccCityNames = true;
+			LogLevel = ModLogLevel.Summary;
+			SignatureDividendRate = 50;
+			IndustryDividendRate = 30;
 		}
 
 		public override void Apply()
@@ -92,6 +106,17 @@ namespace WesternDevelopment
 			Value2,
 			Value3,
 		}
+	}
+
+	/// <summary>Mod-wide diagnostic log level. Errors/warnings are always logged regardless.</summary>
+	public enum ModLogLevel
+	{
+		/// <summary>No diagnostic logging (errors/warnings still logged).</summary>
+		None,
+		/// <summary>One-shot events and the recurring per-day dividend summary.</summary>
+		Summary,
+		/// <summary>Additionally log every recurring trigger (per-payment lines, snapshots).</summary>
+		Verbose,
 	}
 
 }

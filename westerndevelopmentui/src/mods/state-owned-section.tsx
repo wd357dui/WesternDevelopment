@@ -1,0 +1,265 @@
+import { bindTriggerWithArgs, bindValue, useValue } from "cs2/api";
+import { ModuleRegistry } from "cs2/modding";
+import {
+    Children,
+    cloneElement,
+    ComponentType,
+    isValidElement,
+    ReactElement,
+    ReactNode,
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+} from "react";
+import { LocalizedNumber, signStyle } from "mods/native-ui";
+
+// Native green money icon used elsewhere in the economy UI (pre-colored, no tint needed).
+const kMoneyIcon = "Media/Game/Icons/Money.svg";
+
+const kSelectedInfoSectionsPath =
+    "game-ui/game/components/selected-info-panel/selected-info-sections/selected-info-sections.tsx";
+const kInfoSectionFoldoutPath =
+    "game-ui/game/components/selected-info-panel/shared-components/info-section/info-section-foldout.tsx";
+const kInfoRowPath =
+    "game-ui/game/components/selected-info-panel/shared-components/info-row/info-row.tsx";
+const kSliderPath = "game-ui/common/input/slider/slider.tsx";
+
+// The info panel dispatches sections by __Type, which InfoSectionBase writes as
+// GetType().FullName. Registering this key makes our C# StateOwnedInfoSection render.
+const kStateOwnedSectionType = "WesternDevelopment.StateOwnedInfoSection";
+
+// Native company section: it renders CompanySection.BankBalance without a sign class,
+// so wrap the native element tree and color only that row when it is negative.
+const kCompanySectionType = "Game.UI.InGame.CompanySection";
+// Fallback only; the game's negative class resolves to --highlightWarningLightRed
+// (#df5f7f in the default theme) and --negativeColor in the legacy interface.
+const kNegativeMoneyColor = "var(--highlightWarningLightRed)";
+
+const selectedRate$ = bindValue<number>("StateOwned", "selectedRate", -1);
+const selectedMaxRate$ = bindValue<number>("StateOwned", "selectedMaxRate", 100);
+const selectedCompanyThisMonthProfit$ = bindValue<number>("StateOwned", "selectedCompanyThisMonthProfit", 0);
+const selectedCompanyLastMonthProfit$ = bindValue<number>("StateOwned", "selectedCompanyLastMonthProfit", 0);
+const setSelectedRate = bindTriggerWithArgs<[number]>("StateOwned", "setSelectedRate");
+
+const NativeMoneyValue = ({ value, unit }: { value: number; unit: string }) => {
+    const NumberComponent = LocalizedNumber;
+    if (!NumberComponent)
+        return <span>{value}</span>;
+    const className = signStyle ? signStyle(value) : undefined;
+    return (
+        <span className={className}>
+            <NumberComponent value={value} unit={unit} signed={false} />
+        </span>
+    );
+};
+
+const containsMoneyValue = (node: ReactNode, value: number, unit: string): boolean => {
+    if (Array.isArray(node))
+        return node.some((child) => containsMoneyValue(child, value, unit));
+    if (!isValidElement(node))
+        return false;
+    const props: any = node.props;
+    if (props?.value === value && props?.unit === unit)
+        return true;
+    if (props?.children != null && typeof props.children !== "function")
+        return Children.toArray(props.children)
+            .some((child) => containsMoneyValue(child, value, unit));
+    return false;
+};
+
+const transformCompanySection = (
+    node: ReactNode,
+    sectionProps: any,
+    thisMonthProfit: number,
+    lastMonthProfit: number,
+    InfoRow: ComponentType<any>,
+): ReactNode => {
+    if (Array.isArray(node))
+        return node.map((child) =>
+            transformCompanySection(child, sectionProps, thisMonthProfit, lastMonthProfit, InfoRow));
+    if (!isValidElement(node))
+        return node;
+
+    const props: any = node.props;
+    const balance = sectionProps?.BankBalance;
+    const profit = sectionProps?.Profit;
+
+    // Native "Profit" row: it is the current monthly projection, not realized profit.
+    if (props?.uppercase && !props.subRow && typeof profit === "number" &&
+        isValidElement(props.right) && containsMoneyValue(props.right, profit, "moneyPerMonth")) {
+        const profitRow = cloneElement(node as ReactElement<any>, {
+            left: "预计盈利",
+            tooltip: "按当前产能、效率和市场价格估算的每月利润，不是已实现利润",
+        });
+        return (
+            <>
+                {profitRow}
+                <InfoRow
+                    key="wd-this-month-profit"
+                    subRow
+                    disableFocus
+                    left="本月盈利"
+                    right={<NativeMoneyValue value={thisMonthProfit} unit="money" />}
+                    tooltip="本月至今公司净资产（现金 + 库存 + 货物）相对月初的实际变化，不是预测"
+                />
+                <InfoRow
+                    key="wd-last-month-profit"
+                    subRow
+                    disableFocus
+                    left="上月盈利"
+                    right={<NativeMoneyValue value={lastMonthProfit} unit="money" />}
+                    tooltip="上一个日历月的实际净资产变化"
+                />
+            </>
+        );
+    }
+
+    // BankBalance row: native leaves it white even when negative.
+    if (props?.subRow && !props.subRowDimmed && typeof balance === "number" &&
+        isValidElement(props.right) && containsMoneyValue(props.right, balance, "money")) {
+        const negativeClass = balance < 0 && signStyle ? signStyle(balance) : undefined;
+        const negativeStyle = balance < 0 && !negativeClass
+            ? { color: kNegativeMoneyColor }
+            : undefined;
+        return cloneElement(node as ReactElement<any>, {
+            right: (
+                <span className={negativeClass} style={negativeStyle}>
+                    {props.right}
+                </span>
+            ),
+        });
+    }
+
+    if (props?.children != null && typeof props.children !== "function") {
+        return cloneElement(
+            node as ReactElement<any>,
+            undefined,
+            Children.map(props.children, (child) =>
+                transformCompanySection(child, sectionProps, thisMonthProfit, lastMonthProfit, InfoRow)),
+        );
+    }
+
+    return node;
+};
+
+type SectionProps = {
+    rate?: number;
+    profit?: number;
+};
+
+/**
+ * Renders inside the vanilla selected-info panel. The vanilla panel looks up the
+ * component map by section type at render time, so mutating the exported map is enough.
+ *
+ * Everything here uses the game's own selected-info widgets (InfoSectionFoldout,
+ * InfoRow, Slider) instead of the editor slider, so the section inherits native
+ * spacing, separators, focus handling and theme.
+ */
+export const registerStateOwnedSection = (registry: ModuleRegistry) => {
+    const components = registry.get(kSelectedInfoSectionsPath, "selectedInfoSectionComponents");
+    const InfoSectionFoldout: ComponentType<any> = registry.get(kInfoSectionFoldoutPath, "InfoSectionFoldout");
+    const InfoRow: ComponentType<any> = registry.get(kInfoRowPath, "InfoRow");
+    const Slider: ComponentType<any> = registry.get(kSliderPath, "Slider");
+    const intTransformer: (value: number, start: number, end: number) => number =
+        registry.get(kSliderPath, "intTransformer");
+
+    const StateOwnedSection = (props: SectionProps) => {
+        const rate = useValue(selectedRate$);
+        const maxRate = useValue(selectedMaxRate$);
+
+        // Keep a local value while dragging so the thumb follows the pointer without
+        // waiting for the C# round trip; commit only when the integer value changes.
+        const [localRate, setLocalRate] = useState(rate);
+        const committedRate = useRef(rate);
+        const dragging = useRef(false);
+
+        useEffect(() => {
+            // Do not let a lagging C# round trip pull the thumb back while dragging.
+            if (dragging.current)
+                return;
+            setLocalRate(rate);
+            committedRate.current = rate;
+        }, [rate]);
+
+        const handleChange = useCallback((value: number) => {
+            const next = Math.round(value);
+            setLocalRate(next);
+            if (next !== committedRate.current) {
+                committedRate.current = next;
+                setSelectedRate(next);
+            }
+        }, []);
+
+        if (rate < 0)
+            return null;
+
+        const ceiling = maxRate > 0 ? maxRate : 100;
+        const profit = props.profit ?? 0;
+        const expectedMonthlyDividend = rate > 0 && profit > 0
+            ? Math.round(profit * rate / 100)
+            : 0;
+
+        return (
+            <InfoSectionFoldout
+                initialExpanded={true}
+                tooltip="国有建筑按分红率把公司月利润上缴城市财政；分红率可在 0% 到上限之间调整。"
+                header={
+                    <InfoRow
+                        uppercase
+                        icon={kMoneyIcon}
+                        left="国有分红"
+                        right={`${rate}% / 上限 ${ceiling}%`}
+                    />
+                }
+            >
+                <div style={{ padding: "5rem 10rem 16rem 10rem" }}>
+                    <Slider
+                        value={localRate}
+                        start={0}
+                        end={ceiling}
+                        gamepadStep={1}
+                        valueTransformer={intTransformer}
+                        onChange={handleChange}
+                        onDragStart={() => { dragging.current = true; }}
+                        onDragEnd={() => { dragging.current = false; }}
+                    />
+                </div>
+                <InfoRow
+                    left="预计分红"
+                    right={<NativeMoneyValue value={expectedMonthlyDividend} unit="moneyPerMonth" />}
+                    tooltip="按公司当前月利润投影与分红率估算，单位为每月"
+                />
+            </InfoSectionFoldout>
+        );
+    };
+
+    if (components == null) {
+        console.error("[WesternDevelopmentUI] selected info section map not found");
+        return;
+    }
+
+    // Color the native company panel's account balance red when negative, without
+    // reimplementing the whole company section.
+    const nativeCompanySection = components[kCompanySectionType];
+    const marker = "__westernDevelopmentBankBalanceColor";
+    if (typeof nativeCompanySection === "function" && !(nativeCompanySection as any)[marker]) {
+        const ColoredCompanySection = (props: any) => {
+            const thisMonthProfit = useValue(selectedCompanyThisMonthProfit$);
+            const lastMonthProfit = useValue(selectedCompanyLastMonthProfit$);
+            const tree = nativeCompanySection(props);
+            return transformCompanySection(
+                tree,
+                props,
+                thisMonthProfit,
+                lastMonthProfit,
+                InfoRow,
+            );
+        };
+        (ColoredCompanySection as any)[marker] = true;
+        components[kCompanySectionType] = ColoredCompanySection;
+    }
+
+    components[kStateOwnedSectionType] = StateOwnedSection;
+    console.log("[WesternDevelopmentUI] registered state-owned info section");
+};

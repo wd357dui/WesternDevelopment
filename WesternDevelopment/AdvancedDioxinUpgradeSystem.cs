@@ -97,7 +97,7 @@ namespace WesternDevelopment
 
 			uiSystem.AddHostLocation("western-dev", modDirectory);
 			m_IconHostRegistered = true;
-			Mod.log.Info($"Registered icon host 'western-dev' at '{modDirectory}'");
+			Mod.LogSummary($"Registered icon host 'western-dev' at '{modDirectory}'");
 		}
 
 		private bool TryCreateUpgrade()
@@ -115,7 +115,7 @@ namespace WesternDevelopment
 				return false;
 			}
 
-			Mod.log.Info(
+			Mod.LogSummary(
 				$"Cloned from '{SourceUpgradeName}' ({source.GetType().Name}): " +
 				$"BuildingPrefab={upgrade.TryGet<BuildingPrefab>(out _)}, " +
 				$"BuildingExtensionPrefab={upgrade.TryGet<BuildingExtensionPrefab>(out _)}, " +
@@ -163,7 +163,7 @@ namespace WesternDevelopment
 			{
 				geometry.m_Meshes = null;
 			}
-			Mod.log.Info($"Cleared inherited ObjectGeometryPrefab.m_Meshes ({inheritedMeshCount} entries)");
+			Mod.LogSummary($"Cleared inherited ObjectGeometryPrefab.m_Meshes ({inheritedMeshCount} entries)");
 
 			upgrade.asset = null;
 
@@ -176,7 +176,7 @@ namespace WesternDevelopment
 			{
 				const string iconUri = "coui://western-dev/images/dioxin.svg";
 				uiObject.m_Icon = iconUri;
-				Mod.log.Info($"Set upgrade icon m_Icon='{iconUri}' (ResolveUri='{Colossal.UI.UIExtensions.ResolveUri(iconUri)}')");
+				Mod.LogSummary($"Set upgrade icon m_Icon='{iconUri}' (ResolveUri='{Colossal.UI.UIExtensions.ResolveUri(iconUri)}')");
 			}
 			else
 			{
@@ -216,7 +216,7 @@ namespace WesternDevelopment
 			m_UpgradePrefab = upgrade;
 			m_Building = building;
 			m_ServiceUpgrade = serviceUpgrade;
-			Mod.log.Info($"Registered upgrade prefab '{UpgradePrefabName}'");
+			Mod.LogSummary($"Registered upgrade prefab '{UpgradePrefabName}'");
 			return true;
 		}
 
@@ -251,7 +251,7 @@ namespace WesternDevelopment
 				}
 			}
 
-			Mod.log.Info(
+			Mod.LogSummary(
 				$"Upgrade diagnostics: UIObjectData={hasUIObjectData}, cloneHasUIObject={cloneHasUIObject}, " +
 				$"parentHasUpgradeBuffer={parentHasBuffer}, parentUpgradeCount={parentUpgradeCount}, linked={linked}");
 
@@ -286,7 +286,7 @@ namespace WesternDevelopment
 					if (!m_PrefabSystem.TryGetPrefab<PrefabBase>(entities[i], out var candidate) || candidate.name != BuildingPrefabName)
 						continue;
 
-					Mod.log.Info($"Found prefab '{candidate.name}' of type {candidate.GetType().Name}");
+					Mod.LogSummary($"Found prefab '{candidate.name}' of type {candidate.GetType().Name}");
 					if (candidate is BuildingPrefab buildingPrefab)
 					{
 						building = buildingPrefab;
@@ -312,7 +312,7 @@ namespace WesternDevelopment
 				{
 					if (m_PrefabSystem.TryGetPrefab<PrefabBase>(entities[i], out var candidate) && candidate.name == name)
 					{
-						Mod.log.Info($"Found prefab '{candidate.name}' of type {candidate.GetType().Name}");
+						Mod.LogSummary($"Found prefab '{candidate.name}' of type {candidate.GetType().Name}");
 						prefab = candidate;
 						return true;
 					}
