@@ -3,10 +3,13 @@ using Colossal.Entities;
 using Game;
 using Game.Buildings;
 using Game.City;
+using Game.Common;
 using Game.Companies;
 using Game.Economy;
+using Game.Objects;
 using Game.Prefabs;
 using Game.Simulation;
+using Game.Tools;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -62,9 +65,16 @@ namespace WesternDevelopment
 			m_CitySystem = World.GetOrCreateSystemManaged<CitySystem>();
 			m_SimulationSystem = World.GetOrCreateSystemManaged<SimulationSystem>();
 			m_PrefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
+			// Settlement and the building count must see the same real instances as the
+			// management list: no prefabs, no tool previews, no deleted buildings.
 			m_BuildingQuery = GetEntityQuery(
 				ComponentType.ReadWrite<StateOwnedBuildingData>(),
-				ComponentType.Exclude<PrefabData>());
+				ComponentType.ReadOnly<Building>(),
+				ComponentType.ReadOnly<PrefabRef>(),
+				ComponentType.Exclude<PrefabData>(),
+				ComponentType.Exclude<Temp>(),
+				ComponentType.Exclude<Deleted>(),
+				ComponentType.Exclude<Placeholder>());
 			m_EconomyParameterQuery = GetEntityQuery(ComponentType.ReadOnly<EconomyParameterData>());
 			Mod.LogSummary("StateOwnedDividendSystem created");
 		}

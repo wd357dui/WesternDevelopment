@@ -28,3 +28,217 @@
         transform: scale(0.95) rotate(0.001deg);
     }
 }
+
+/* Mirrors Game.UI.InGame: same top as .info-layout, and a bottom that stacks
+   the native .limited-height-panel reserve (210rem + 30rem*fontScaleChange)
+   on top of --infoLayoutBottom so the panel clears the bottom-left HUD bar,
+   exactly like the native selected-building panel. cohtml drops var() with
+   fallback values, so none are used here. When the game sets an inline bottom
+   on .info-layout (tool-options visible), state-owned.tsx overrides `bottom`
+   with that value plus the same reserve. The frame is a definite-height flex
+   column; the Panel grows with content up to 100% and the list scrolls inside
+   the remainder. */
+.panelFrame {
+    position: absolute;
+    left: var(--screenPadding);
+    top: calc(var(--screenPadding) * 2 + var(--floatingToggleSize));
+    bottom: calc(var(--infoLayoutBottom) + 210rem + 30rem * var(--fontScaleChange));
+    width: calc(420rem * (1 + (var(--fontScale) - 1) / 2));
+    max-width: 92vw;
+    display: flex;
+    flex-direction: column;
+    transform-origin: top 50%;
+    pointer-events: auto;
+}
+
+.panel {
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 100%;
+}
+
+.panelContent {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* Management list: sort/batch toolbar, one row per state-owned building. */
+.toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    row-gap: 2rem;
+    gap: 6rem;
+    padding: 6rem 10rem;
+    border-top: 1rem solid var(--dividerColor);
+}
+
+.toolGroup {
+    display: flex;
+    align-items: center;
+    gap: 6rem;
+    min-width: 0;
+}
+/* Compact panel button: same palette as native panel buttons, not a text link. */
+.toolButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 10rem;
+    border: none;
+    border-radius: 4rem;
+    background-color: var(--panelButtonColor);
+    color: var(--panelButtonTextColor);
+    font-size: var(--fontSizeS);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.toolButton:hover {
+    background-color: var(--panelButtonColor-hover);
+}
+
+.toolButton:global(.focused) {
+    background-color: var(--panelButtonColor-focused);
+}
+
+.toolButton:global(.selected) {
+    background-color: var(--selectedColor);
+}
+
+.listScroll {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 100%;
+}
+
+.rowWrap {
+    border-top: 1rem solid var(--dividerColor);
+}
+
+.rowButton {
+    display: block;
+    width: 100%;
+    height: auto;
+    padding: 6rem 10rem;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+    text-align: left;
+    text-transform: none;
+    cursor: pointer;
+}
+
+.rowButton:hover,
+.rowButton:global(.focused) {
+    background-color: var(--hoverColor);
+}
+
+.rowTop {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8rem;
+    width: 100%;
+}
+
+.rowName {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--fontSizeS);
+}
+
+.rateActive {
+    flex: none;
+    color: var(--highlightGreen);
+    font-size: var(--fontSizeS);
+}
+
+.ratePaused {
+    flex: none;
+    color: var(--normalTextColor);
+    opacity: 0.72;
+    font-size: var(--fontSizeS);
+}
+
+.rowBottom {
+    display: flex;
+    align-items: center;
+    gap: 10rem;
+    width: 100%;
+    margin-top: 2rem;
+    color: var(--normalTextColor);
+    opacity: 0.72;
+    font-size: var(--fontSizeXS);
+}
+
+.metric {
+    display: inline-flex;
+    align-items: center;
+    gap: 2rem;
+    white-space: nowrap;
+}
+
+.detail {
+    padding: 2rem 12rem 8rem 12rem;
+}
+
+.sliderWrap {
+    padding: 2rem 0 4rem 0;
+}
+
+.sliderLabel {
+    margin-bottom: 2rem;
+    color: var(--normalTextColor);
+    opacity: 0.72;
+    font-size: var(--fontSizeXS);
+    white-space: nowrap;
+}
+
+.detailRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2rem 0;
+    font-size: var(--fontSizeS);
+}
+
+.detailLabel {
+    color: var(--normalTextColor);
+    opacity: 0.72;
+}
+
+.detailActions {
+    display: flex;
+    align-items: center;
+    gap: 8rem;
+    margin-top: 6rem;
+}
+
+.detailNote {
+    padding: 2rem 0;
+    color: var(--normalTextColor);
+    opacity: 0.72;
+    font-size: var(--fontSizeS);
+}
+
+.empty {
+    padding: 16rem 12rem;
+    color: var(--normalTextColor);
+    opacity: 0.72;
+    font-size: var(--fontSizeS);
+    text-align: center;
+}
+

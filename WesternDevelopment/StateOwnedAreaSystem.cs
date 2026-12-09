@@ -401,7 +401,8 @@ namespace WesternDevelopment
 					var cloneName = prefab.name + PrefabSuffix;
 					if (byName.TryGetValue(cloneName, out var existingEntry))
 					{
-						existingEntry.AddOrGetComponent<StateOwnedBuilding>().m_DividendRate = DividendRate;
+						// The toolbar entry is a tool placeholder, not an income-producing
+						// building; marking it would add a tenantless row to the management list.
 						existingEntry.AddOrGetComponent<PlaceableObject>().m_ConstructionCost = ConstructionCost;
 						RewirePlaceholderZone(existingEntry, prefab, zoneClones);
 						continue;
@@ -418,7 +419,6 @@ namespace WesternDevelopment
 
 					entryClone.asset = null;
 					entryClone.Remove<ObsoleteIdentifiers>();
-					entryClone.AddOrGetComponent<StateOwnedBuilding>().m_DividendRate = DividendRate;
 					entryClone.AddOrGetComponent<PlaceableObject>().m_ConstructionCost = ConstructionCost;
 					RewirePlaceholderZone(entryClone, prefab, zoneClones);
 					FixIcon(prefab, entryClone);
