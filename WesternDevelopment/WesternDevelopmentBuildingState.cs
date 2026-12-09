@@ -18,11 +18,10 @@ namespace WesternDevelopment
 		public uint m_Flags;
 		public int m_Month;
 		public int m_DividendRate;   // -1 = paused, 0 = uninitialized, 1..100 active
-		public int m_RateCeiling;    // fixed at building creation/migration
+		public int m_RateCeiling;    // fixed at building creation
 		public float m_Accumulator;  // fractional money carried between settlements
 		public long m_PaidThisMonth;
 		public long m_LastMonthPaid;
-		public long m_TotalPaid;
 
 		// Reserved for future per-building data. Assign only; never add/remove fields.
 		public int m_Reserved0;
@@ -37,6 +36,7 @@ namespace WesternDevelopment
 		public long m_ReservedLong1;
 		public long m_ReservedLong2;
 		public long m_ReservedLong3;
+		public long m_ReservedLong4;
 
 		public void Serialize<TWriter>(TWriter writer) where TWriter : IWriter
 		{
@@ -48,7 +48,6 @@ namespace WesternDevelopment
 			writer.Write(m_Accumulator);
 			writer.Write(m_PaidThisMonth);
 			writer.Write(m_LastMonthPaid);
-			writer.Write(m_TotalPaid);
 			writer.Write(m_Reserved0);
 			writer.Write(m_Reserved1);
 			writer.Write(m_Reserved2);
@@ -61,6 +60,7 @@ namespace WesternDevelopment
 			writer.Write(m_ReservedLong1);
 			writer.Write(m_ReservedLong2);
 			writer.Write(m_ReservedLong3);
+			writer.Write(m_ReservedLong4);
 		}
 
 		public void Deserialize<TReader>(TReader reader) where TReader : IReader
@@ -73,7 +73,6 @@ namespace WesternDevelopment
 			reader.Read(out m_Accumulator);
 			reader.Read(out m_PaidThisMonth);
 			reader.Read(out m_LastMonthPaid);
-			reader.Read(out m_TotalPaid);
 			reader.Read(out m_Reserved0);
 			reader.Read(out m_Reserved1);
 			reader.Read(out m_Reserved2);
@@ -86,6 +85,7 @@ namespace WesternDevelopment
 			reader.Read(out m_ReservedLong1);
 			reader.Read(out m_ReservedLong2);
 			reader.Read(out m_ReservedLong3);
+			reader.Read(out m_ReservedLong4);
 		}
 	}
 }

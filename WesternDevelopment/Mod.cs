@@ -139,6 +139,9 @@ namespace WesternDevelopment
 			// (disabled) value; rebuild the active locale now that the toggle state is known.
 			if (m_Setting.UseXpccCityNames)
 				localizationManager.ReloadActiveLocale();
+			// Seed Setting.Apply's baseline so later edits only reload when this toggle
+			// actually changes (dragging a rate slider must not rebuild every locale).
+			m_Setting.SyncLocaleToggleBaseline();
 		}
 
 		public void OnDispose()

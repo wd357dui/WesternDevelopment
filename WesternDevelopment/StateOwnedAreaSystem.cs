@@ -20,7 +20,6 @@ namespace WesternDevelopment
 		public const string PrefabSuffix = " StateOwned";
 
 		private const uint ConstructionCost = StateOwnedBuildingSystem.ConstructionCost;
-		private const int DividendRate = StateOwnedBuildingSystem.ExtractorDividendRate;
 
 		private PrefabSystem m_PrefabSystem;
 		private EntityQuery m_PrefabQuery;
@@ -266,7 +265,7 @@ namespace WesternDevelopment
 						subObjectClone.asset = null;
 						subObjectClone.Remove<ObsoleteIdentifiers>();
 						if (subObjectClone is BuildingPrefab)
-							subObjectClone.AddOrGetComponent<StateOwnedBuilding>().m_DividendRate = DividendRate;
+							subObjectClone.AddOrGetComponent<StateOwnedBuilding>();
 
 						if (!m_PrefabSystem.AddPrefab(subObjectClone))
 						{
@@ -322,7 +321,7 @@ namespace WesternDevelopment
 					{
 						// The building variant already exists (e.g. it is also a signature
 						// building); only its spawning chain needs to be redirected.
-						existingBuilding.AddOrGetComponent<StateOwnedBuilding>().m_DividendRate = DividendRate;
+						existingBuilding.AddOrGetComponent<StateOwnedBuilding>();
 						if (existingBuilding.TryGet<SpawnableObject>(out var existingSpawnable))
 							existingSpawnable.m_Placeholders = mappedPlaceholders.ToArray();
 						continue;
@@ -339,7 +338,7 @@ namespace WesternDevelopment
 
 					buildingClone.asset = null;
 					buildingClone.Remove<ObsoleteIdentifiers>();
-					buildingClone.AddOrGetComponent<StateOwnedBuilding>().m_DividendRate = DividendRate;
+					buildingClone.AddOrGetComponent<StateOwnedBuilding>();
 					if (buildingClone.TryGet<SpawnableObject>(out var cloneSpawnable))
 						cloneSpawnable.m_Placeholders = mappedPlaceholders.ToArray();
 
@@ -365,7 +364,7 @@ namespace WesternDevelopment
 					var cloneName = zonedBuilding.name + PrefabSuffix;
 					if (byName.TryGetValue(cloneName, out var existingZoned))
 					{
-						existingZoned.AddOrGetComponent<StateOwnedBuilding>().m_DividendRate = DividendRate;
+						existingZoned.AddOrGetComponent<StateOwnedBuilding>();
 						if (existingZoned.TryGet<SpawnableBuilding>(out var existingSpawnableBuilding))
 							existingSpawnableBuilding.m_ZoneType = (ZonePrefab)zoneClone;
 						continue;
@@ -379,7 +378,7 @@ namespace WesternDevelopment
 
 					zonedClone.asset = null;
 					zonedClone.Remove<ObsoleteIdentifiers>();
-					zonedClone.AddOrGetComponent<StateOwnedBuilding>().m_DividendRate = DividendRate;
+					zonedClone.AddOrGetComponent<StateOwnedBuilding>();
 					if (zonedClone.TryGet<SpawnableBuilding>(out var cloneSpawnableBuilding))
 						cloneSpawnableBuilding.m_ZoneType = (ZonePrefab)zoneClone;
 

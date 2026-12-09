@@ -97,29 +97,16 @@ namespace WesternDevelopment
 				return -1;
 
 			if (EntityManager.TryGetComponent<WesternDevelopmentBuildingState>(entity, out var state))
-			{
-				if (state.m_DividendRate < 0)
-					return 0;
-				if (state.m_DividendRate > 0)
-					return state.m_DividendRate;
-			}
+				return state.m_DividendRate < 0 ? 0 : state.m_DividendRate;
 
-			// Not migrated yet: show the global default this building would inherit.
-			var legacy = EntityManager.GetComponentData<StateOwnedBuildingData>(entity).m_DividendRate;
-			if (legacy < 0)
-				return 0;
-			if (legacy > 0)
-				return legacy;
-			var isIndustry = !EntityManager.HasComponent<Signature>(entity);
-			return isIndustry
-				? Mod.Settings?.IndustryDividendRate ?? 30
-				: Mod.Settings?.SignatureDividendRate ?? 50;
+			// Freshly placed, before the dividend system's first tick: report the category
+			// default it will adopt.
+			return GetDefaultRate(entity);
 		}
 
 		/// <summary>
-		/// Ceiling of the selected building's rate: the global default for its category is the
-		/// maximum, as documented on <see cref="StateOwnedBuilding"/>. Legacy saves that already
-		/// hold a rate above the current default remain adjustable (they cannot be raised further).
+		/// Ceiling of the selected building's rate. It is fixed when the building state is created
+		/// and equals the category default at that moment.
 		/// </summary>
 		private int GetSelectedMaxRate()
 		{
@@ -128,24 +115,10 @@ namespace WesternDevelopment
 				return -1;
 
 			if (EntityManager.TryGetComponent<WesternDevelopmentBuildingState>(entity, out var state))
-			{
-				if (state.m_RateCeiling < 0)
-					return 0;
-				return state.m_RateCeiling > 100 ? 100 : state.m_RateCeiling;
-			}
+				return state.m_RateCeiling < 0 ? 0 : math.min(state.m_RateCeiling, 100);
 
-			// Not migrated yet: keep the old behavior so the slider still works this frame.
-			var isIndustry = !EntityManager.HasComponent<Signature>(entity);
-			var ceiling = isIndustry
-				? Mod.Settings?.IndustryDividendRate ?? 30
-				: Mod.Settings?.SignatureDividendRate ?? 50;
-			var rate = EntityManager.GetComponentData<StateOwnedBuildingData>(entity).m_DividendRate;
-
-			if (ceiling < 0)
-				ceiling = 0;
-			if (ceiling > 100)
-				ceiling = 100;
-			return rate > ceiling ? rate : ceiling;
+			// Freshly placed: the ceiling it will adopt is the category default.
+			return GetDefaultRate(entity);
 		}
 
 		private int GetSelectedCompanyThisMonthProfit()
@@ -261,8 +234,7 @@ namespace WesternDevelopment
 				for (var i = 0; i < buildings.Length; i++)
 				{
 					var entity = buildings[i];
-					var legacy = EntityManager.GetComponentData<StateOwnedBuildingData>(entity);
-					GetRateAndCeiling(entity, legacy, out var rate, out var ceiling);
+					GetRateAndCeiling(entity, out var rate, out var ceiling);
 
 					var expected = 0f;
 					var companyProfit = 0;
@@ -344,10 +316,10 @@ namespace WesternDevelopment
 		}
 
 		/// <summary>
-		/// Reads the effective rate and ceiling, falling back to the legacy component for
-		/// buildings the dividend system has not migrated yet.
+		/// Reads the effective rate and ceiling. A freshly placed building whose state has not
+		/// been created yet reports its category default for both.
 		/// </summary>
-		private void GetRateAndCeiling(Entity entity, StateOwnedBuildingData legacy, out int rate, out int ceiling)
+		private void GetRateAndCeiling(Entity entity, out int rate, out int ceiling)
 		{
 			if (EntityManager.TryGetComponent<WesternDevelopmentBuildingState>(entity, out var state))
 			{
@@ -356,20 +328,20 @@ namespace WesternDevelopment
 				return;
 			}
 
-			var defaultRate = GetDefaultRate(entity);
-			rate = legacy.m_DividendRate == 0 ? defaultRate : legacy.m_DividendRate;
-			rate = math.clamp(rate, 0, 100);
-			ceiling = math.clamp(math.max(defaultRate, rate), 0, 100);
+			rate = GetDefaultRate(entity);
+			ceiling = rate;
 		}
 
+		/// <summary>
+		/// Returns the building state, creating it at the category default when the dividend
+		/// system has not run for this freshly placed building yet. m_Month is left at -1 so the
+		/// dividend system initializes the calendar on its next tick (all counters start at 0).
+		/// </summary>
+		private WesternDevelopmentBuildingState EnsureState(Entity entity)
+			=> StateOwnedDividendSystem.EnsureBuildingState(EntityManager, entity, -1);
+
 		private int GetDefaultRate(Entity entity)
-		{
-			var isIndustry = !EntityManager.HasComponent<Signature>(entity);
-			var rate = isIndustry
-				? Mod.Settings?.IndustryDividendRate ?? 30
-				: Mod.Settings?.SignatureDividendRate ?? 50;
-			return math.clamp(rate, 0, 100);
-		}
+			=> StateOwnedDividendSystem.GetDefaultRate(EntityManager, entity);
 
 		/// <summary>Sets one building's rate from the management list (0 pauses settlement).</summary>
 		private void SetBuildingRate(int index, int version, int rate)
@@ -379,26 +351,14 @@ namespace WesternDevelopment
 				!EntityManager.HasComponent<StateOwnedBuildingData>(entity))
 				return;
 
-			if (EntityManager.TryGetComponent<WesternDevelopmentBuildingState>(entity, out var state))
-			{
-				var ceiling = math.clamp(state.m_RateCeiling, 0, 100);
-				rate = math.clamp(rate, 0, ceiling);
-				state.m_DividendRate = rate <= 0 ? -1 : rate;
-				EntityManager.SetComponentData(entity, state);
-			}
-			else
-			{
-				// The dividend system migrates this value into the base state next update.
-				var legacy = EntityManager.GetComponentData<StateOwnedBuildingData>(entity);
-				var ceiling = math.clamp(
-					math.max(GetDefaultRate(entity), legacy.m_DividendRate > 0 ? legacy.m_DividendRate : 0),
-					0,
-					100);
-				rate = math.clamp(rate, 0, ceiling);
-				legacy.m_DividendRate = rate <= 0 ? -1 : rate;
-				EntityManager.SetComponentData(entity, legacy);
-			}
-			Mod.LogVerbose($"State-owned list rate set: entity={entity.Index} rate={rate}");
+			var state = EnsureState(entity);
+			var ceiling = math.clamp(state.m_RateCeiling, 0, 100);
+			rate = math.clamp(rate, 0, ceiling);
+			state.m_DividendRate = rate <= 0 ? -1 : rate;
+			EntityManager.SetComponentData(entity, state);
+
+			if (Mod.LogLevel >= ModLogLevel.Verbose)
+				Mod.LogVerbose($"State-owned list rate set: entity={entity.Index} rate={rate}");
 		}
 
 		/// <summary>
@@ -414,18 +374,10 @@ namespace WesternDevelopment
 				for (var i = 0; i < buildings.Length; i++)
 				{
 					var entity = buildings[i];
-					if (EntityManager.TryGetComponent<WesternDevelopmentBuildingState>(entity, out var state))
-					{
-						var ceiling = math.clamp(state.m_RateCeiling, 0, 100);
-						state.m_DividendRate = mode == 0 || ceiling <= 0 ? -1 : ceiling;
-						EntityManager.SetComponentData(entity, state);
-					}
-					else
-					{
-						var legacy = EntityManager.GetComponentData<StateOwnedBuildingData>(entity);
-						legacy.m_DividendRate = mode == 0 ? -1 : GetDefaultRate(entity);
-						EntityManager.SetComponentData(entity, legacy);
-					}
+					var state = EnsureState(entity);
+					var ceiling = math.clamp(state.m_RateCeiling, 0, 100);
+					state.m_DividendRate = mode == 0 || ceiling <= 0 ? -1 : ceiling;
+					EntityManager.SetComponentData(entity, state);
 				}
 			}
 			finally
@@ -446,18 +398,9 @@ namespace WesternDevelopment
 				rate = ceiling;
 			var stored = rate <= 0 ? -1 : rate;
 
-			if (EntityManager.TryGetComponent<WesternDevelopmentBuildingState>(entity, out var state))
-			{
-				state.m_DividendRate = stored;
-				EntityManager.SetComponentData(entity, state);
-			}
-			else
-			{
-				// The dividend system will migrate this value into the base state next update.
-				var data = EntityManager.GetComponentData<StateOwnedBuildingData>(entity);
-				data.m_DividendRate = stored;
-				EntityManager.SetComponentData(entity, data);
-			}
+			var state = EnsureState(entity);
+			state.m_DividendRate = stored;
+			EntityManager.SetComponentData(entity, state);
 			Mod.LogVerbose($"State-owned rate set: entity={entity.Index} rate={stored} ceiling={ceiling}");
 		}
 

@@ -108,9 +108,7 @@ namespace WesternDevelopment
 				});
 			}
 			var ledger = EntityManager.GetComponentData<WesternDevelopmentCityState>(city);
-			if (ledger.m_Version == 0)
-				ledger.m_Version = WesternDevelopmentCityState.CurrentVersion;
-			// Load persisted values. Old saves without the ledger start from zero.
+			// Load persisted values.
 			TotalDividendPaid = ledger.m_TotalPaid;
 			PaidThisMonth = ledger.m_PaidThisMonth;
 			LastMonthPaid = ledger.m_LastMonthPaid;
@@ -133,8 +131,7 @@ namespace WesternDevelopment
 				for (var i = 0; i < buildings.Length; i++)
 				{
 					var building = buildings[i];
-					var legacy = EntityManager.GetComponentData<StateOwnedBuildingData>(building);
-					var state = GetOrCreateBuildingState(building, legacy, currentMonth);
+					var state = EnsureBuildingState(EntityManager, building, currentMonth);
 					if (state.m_DividendRate <= 0 || !EntityManager.HasBuffer<Renter>(building))
 						continue;
 
@@ -158,7 +155,7 @@ namespace WesternDevelopment
 				if (verbose && m_SimulationSystem.frameIndex >= m_NextDiagnosticFrame)
 				{
 					m_NextDiagnosticFrame = m_SimulationSystem.frameIndex + 16384u;
-					LogDiagnosticSnapshot(buildings, updateFrame, ref parameters);
+					LogDiagnosticSnapshot(buildings, updateFrame, currentMonth, ref parameters);
 				}
 				var playerMoney = EntityManager.GetComponentData<PlayerMoney>(city);
 				var paidTotal = 0;
@@ -167,8 +164,7 @@ namespace WesternDevelopment
 				for (var i = 0; i < buildings.Length; i++)
 				{
 					var building = buildings[i];
-					var legacy = EntityManager.GetComponentData<StateOwnedBuildingData>(building);
-					var state = GetOrCreateBuildingState(building, legacy, currentMonth);
+					var state = EnsureBuildingState(EntityManager, building, currentMonth);
 					var changed = false;
 
 					// Per-building month roll happens even for paused/no-renter buildings.
@@ -228,7 +224,6 @@ namespace WesternDevelopment
 
 							// Per-building actual dividend totals.
 							state.m_PaidThisMonth += pay;
-							state.m_TotalPaid += pay;
 
 							// Add back our dividend when reporting actual company value change:
 							// it is a distribution, not an operating expense.
@@ -284,7 +279,7 @@ namespace WesternDevelopment
 					for (var i = 0; verbose && i < buildings.Length && i < 8; i++)
 					{
 						var building = buildings[i];
-						var data = EntityManager.GetComponentData<StateOwnedBuildingData>(building);
+						var state = EnsureBuildingState(EntityManager, building, currentMonth);
 						var prefabName = "<none>";
 						if (EntityManager.HasComponent<PrefabRef>(building))
 						{
@@ -314,7 +309,7 @@ namespace WesternDevelopment
 								break;
 							}
 						}
-						sb.Append($" [{prefabName}: p={profit} c={cash} r={reserve} a={data.m_Accumulator:F2}]");
+						sb.Append($" [{prefabName}: p={profit} c={cash} r={reserve} a={state.m_Accumulator:F2}]");
 					}
 					Mod.LogSummary(sb.ToString());
 				}
@@ -335,6 +330,7 @@ namespace WesternDevelopment
 		private void LogDiagnosticSnapshot(
 			NativeArray<Entity> buildings,
 			uint updateFrame,
+			int currentMonth,
 			ref EconomyParameterData parameters)
 		{
 			Mod.log.Info(
@@ -342,7 +338,7 @@ namespace WesternDevelopment
 			for (var i = 0; i < buildings.Length && i < 8; i++)
 			{
 				var building = buildings[i];
-				var data = EntityManager.GetComponentData<StateOwnedBuildingData>(building);
+				var state = EnsureBuildingState(EntityManager, building, currentMonth);
 				var prefabName = "<none>";
 				if (EntityManager.HasComponent<PrefabRef>(building) &&
 					m_PrefabSystem.TryGetPrefab<PrefabBase>(
@@ -373,8 +369,8 @@ namespace WesternDevelopment
 							: -1;
 						var reserve = hasResources ? GetReserve(company, ref parameters) : -1;
 						var available = hasResources ? math.max(0, cash - reserve) : -1;
-						var due = (int)(data.m_Accumulator +
-							math.max(0, statistic.m_Profit) / (float)kUpdatesPerDay * data.m_DividendRate / 100f);
+						var due = (int)(state.m_Accumulator +
+							math.max(0, statistic.m_Profit) / (float)kUpdatesPerDay * state.m_DividendRate / 100f);
 						detail +=
 							$" [r{r}: stat={hasStat}, res={hasResources}, frame={companyFrame}/{updateFrame}, " +
 							$"profit={statistic.m_Profit}, income={statistic.m_Income}, cash={cash}, " +
@@ -387,52 +383,48 @@ namespace WesternDevelopment
 				}
 
 				Mod.log.Info(
-					$"Dividend snapshot: '{prefabName}' entity={building.Index}, rate={data.m_DividendRate}, " +
-					$"accumulator={data.m_Accumulator:F3}{detail}");
+					$"Dividend snapshot: '{prefabName}' entity={building.Index}, rate={state.m_DividendRate}, " +
+					$"accumulator={state.m_Accumulator:F3}{detail}");
 			}
 		}
 
 		/// <summary>
-		/// Returns the stable building state, creating it from the legacy marker on first use.
-		/// The ceiling is fixed at this moment, so later global-default changes do not alter
-		/// existing buildings.
+		/// Category default dividend rate (industry vs. signature) from the current settings,
+		/// clamped to 0..100. This is the ceiling a freshly placed building adopts.
 		/// </summary>
-		private WesternDevelopmentBuildingState GetOrCreateBuildingState(
-			Entity building,
-			StateOwnedBuildingData legacy,
-			int month)
+		internal static int GetDefaultRate(EntityManager entityManager, Entity building)
 		{
-			if (EntityManager.TryGetComponent<WesternDevelopmentBuildingState>(building, out var state))
-			{
-				if (state.m_Version == 0)
-				{
-					state.m_Version = WesternDevelopmentBuildingState.CurrentVersion;
-					EntityManager.SetComponentData(building, state);
-				}
-				return state;
-			}
-
-			var isIndustry = !EntityManager.HasComponent<Signature>(building);
-			var defaultRate = isIndustry
+			var isIndustry = !entityManager.HasComponent<Signature>(building);
+			var rate = isIndustry
 				? Mod.Settings?.IndustryDividendRate ?? 30
 				: Mod.Settings?.SignatureDividendRate ?? 50;
-			var rate = legacy.m_DividendRate;
-			if (rate == 0)
-				rate = defaultRate;
-			rate = math.clamp(rate, -1, 100);
-			var ceiling = math.clamp(math.max(defaultRate, rate > 0 ? rate : 0), 0, 100);
+			return math.clamp(rate, 0, 100);
+		}
 
+		/// <summary>
+		/// Returns the building state, creating it at the category default when it does not exist
+		/// yet. The ceiling is fixed at creation time, so later global-default changes do not
+		/// alter existing buildings. <paramref name="month"/> seeds the calendar; pass -1 to let
+		/// the dividend system initialise it on its next tick.
+		/// </summary>
+		internal static WesternDevelopmentBuildingState EnsureBuildingState(
+			EntityManager entityManager, Entity building, int month)
+		{
+			if (entityManager.TryGetComponent<WesternDevelopmentBuildingState>(building, out var state))
+				return state;
+
+			var rate = GetDefaultRate(entityManager, building);
 			state = new WesternDevelopmentBuildingState
 			{
 				m_Version = WesternDevelopmentBuildingState.CurrentVersion,
 				m_Month = month,
 				m_DividendRate = rate,
-				m_RateCeiling = ceiling,
-				m_Accumulator = legacy.m_Accumulator,
+				m_RateCeiling = rate,
 			};
-			EntityManager.AddComponentData(building, state);
+			entityManager.AddComponentData(building, state);
 			return state;
 		}
+
 		/// <summary>Cash the company must keep to pay wages; never touched by dividends.</summary>
 		private int GetReserve(Entity company, ref EconomyParameterData parameters)
 		{

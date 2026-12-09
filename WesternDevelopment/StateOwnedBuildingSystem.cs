@@ -20,11 +20,6 @@ namespace WesternDevelopment
 		/// <summary>Build cost of a state-owned variant. Exact balance is still to be decided.</summary>
 		public const uint ConstructionCost = 50000u;
 
-		public const int DefaultDividendRate = 50;
-
-		/// <summary>Specialised-industry buildings use the lower 30% ceiling.</summary>
-		public const int ExtractorDividendRate = 30;
-
 		private PrefabSystem m_PrefabSystem;
 		private EntityQuery m_PrefabQuery;
 		private int m_FrameCounter;
@@ -132,10 +127,7 @@ namespace WesternDevelopment
 					clone.asset = null;
 					clone.Remove<ObsoleteIdentifiers>();
 
-					var owned = clone.AddOrGetComponent<StateOwnedBuilding>();
-					// 0 means "resolve from the current settings when the instance is first
-					// migrated into WesternDevelopmentBuildingState".
-					owned.m_DividendRate = 0;
+					clone.AddOrGetComponent<StateOwnedBuilding>();
 
 					var placeable = clone.AddOrGetComponent<PlaceableObject>();
 					placeable.m_ConstructionCost = ConstructionCost;

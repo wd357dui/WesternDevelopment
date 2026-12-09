@@ -258,23 +258,55 @@ export const registerStateOwnedSection = (registry: ModuleRegistry) => {
         console.error("[WesternDevelopmentUI] selected info section map not found");
         return;
     }
+    // A game update can rename one of these modules/paths. Bail out cleanly instead of
+    // throwing on render; the rest of the mod (panel, budget row) keeps working.
+    if (
+        typeof InfoSectionFoldout !== "function" ||
+        typeof InfoRow !== "function" ||
+        typeof Slider !== "function" ||
+        typeof intTransformer !== "function"
+    ) {
+        console.error("[WesternDevelopmentUI] native selected-info widgets unavailable; section disabled");
+        return;
+    }
 
     // Color the native company panel's account balance red when negative, without
     // reimplementing the whole company section.
     const nativeCompanySection = components[kCompanySectionType];
     const marker = "__westernDevelopmentBankBalanceColor";
     if (typeof nativeCompanySection === "function" && !(nativeCompanySection as any)[marker]) {
+        let reportedMismatch = false;
         const ColoredCompanySection = (props: any) => {
             const thisMonthProfit = useValue(selectedCompanyThisMonthProfit$);
             const lastMonthProfit = useValue(selectedCompanyLastMonthProfit$);
-            const tree = nativeCompanySection(props);
-            return transformCompanySection(
+            let tree: ReactNode;
+            try {
+                tree = nativeCompanySection(props);
+            } catch (error) {
+                // Native section threw (game update?). Render nothing instead of
+                // taking down the whole selected-info panel.
+                if (!reportedMismatch) {
+                    reportedMismatch = true;
+                    console.error("[WesternDevelopmentUI] native CompanySection failed", error);
+                }
+                return null;
+            }
+            const transformed = transformCompanySection(
                 tree,
                 props,
                 thisMonthProfit,
                 lastMonthProfit,
                 InfoRow,
             );
+            // If neither injection point matched, the native tree changed shape. Warn once
+            // so the incompatibility is visible rather than silently losing the rows/color.
+            if (!reportedMismatch && transformed === tree) {
+                reportedMismatch = true;
+                console.warn(
+                    "[WesternDevelopmentUI] CompanySection structure changed; profit/balance injection skipped",
+                );
+            }
+            return transformed;
         };
         (ColoredCompanySection as any)[marker] = true;
         components[kCompanySectionType] = ColoredCompanySection;

@@ -20,6 +20,17 @@ namespace WesternDevelopment
 		public const string kSliderGroup = "Slider";
 		public const string kDropdownGroup = "Dropdown";
 
+		// Locale sources only depend on UseXpccCityNames. ReloadActiveLocale() rebuilds
+		// every source for every language, so it must not run on unrelated changes —
+		// dragging a rate slider calls Apply() on each tick and would otherwise stall.
+		// Mod.OnLoad seeds this baseline after its own startup reload.
+		private bool m_LocaleToggleBaseline;
+
+		public void SyncLocaleToggleBaseline()
+		{
+			m_LocaleToggleBaseline = UseXpccCityNames;
+		}
+
 		public Setting(IMod mod) : base(mod)
 		{
 
@@ -42,11 +53,11 @@ namespace WesternDevelopment
 		[SettingsUISection(kSection, kDropdownGroup)]
 		public ModLogLevel LogLevel { get; set; } = ModLogLevel.Summary;
 
-		[SettingsUISlider(min = 0, max = 100, step = 1, scalarMultiplier = 1, unit = Unit.kPercentage)]
+		[SettingsUISlider(min = 0, max = 50, step = 1, scalarMultiplier = 1, unit = Unit.kPercentage)]
 		[SettingsUISection(kSection, kSliderGroup)]
 		public int SignatureDividendRate { get; set; } = 50;
 
-		[SettingsUISlider(min = 0, max = 100, step = 1, scalarMultiplier = 1, unit = Unit.kPercentage)]
+		[SettingsUISlider(min = 0, max = 30, step = 1, scalarMultiplier = 1, unit = Unit.kPercentage)]
 		[SettingsUISection(kSection, kSliderGroup)]
 		public int IndustryDividendRate { get; set; } = 30;
 
@@ -95,9 +106,16 @@ namespace WesternDevelopment
 		{
 			base.Apply();
 
-			// Rebuild the active locale so the city-name pool follows the toggle
-			// without restarting the game.
-			GameManager.instance?.localizationManager?.ReloadActiveLocale();
+			// Rebuild the active locale only when the city-name toggle actually changed.
+			// Apply() runs on every settings edit (including each drag tick of the rate
+			// sliders), while ReloadActiveLocale() rebuilds all sources for every locale
+			// and is far too expensive to run on unrelated changes. Startup is handled in
+			// Mod.OnLoad, which also seeds m_LocaleToggleBaseline afterwards.
+			if (m_LocaleToggleBaseline != UseXpccCityNames)
+			{
+				m_LocaleToggleBaseline = UseXpccCityNames;
+				GameManager.instance?.localizationManager?.ReloadActiveLocale();
+			}
 		}
 
 		public enum SomeEnum

@@ -45,18 +45,19 @@ namespace WesternDevelopment
 
 		protected override void OnProcess()
 		{
-			if (!EntityManager.TryGetComponent<StateOwnedBuildingData>(selectedEntity, out var legacy))
+			if (!EntityManager.HasComponent<StateOwnedBuildingData>(selectedEntity))
 				return;
 
 			if (EntityManager.TryGetComponent<WesternDevelopmentBuildingState>(selectedEntity, out var state))
 			{
-				m_Rate = state.m_DividendRate;
+				m_Rate = state.m_DividendRate < 0 ? 0 : state.m_DividendRate;
 				m_PaidThisMonth = ToInt(state.m_PaidThisMonth);
 				m_LastMonthPaid = ToInt(state.m_LastMonthPaid);
 			}
 			else
 			{
-				m_Rate = legacy.m_DividendRate;
+				// Freshly placed building: the dividend system creates its state on the next tick.
+				m_Rate = 0;
 				m_PaidThisMonth = 0;
 				m_LastMonthPaid = 0;
 			}
