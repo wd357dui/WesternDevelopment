@@ -107,17 +107,17 @@ const transformCompanySection = (
                     key="wd-this-month-profit"
                     subRow
                     disableFocus
-                    left="本月实际盈利"
+                    left="本月现金变化"
                     right={<NativeMoneyValue value={thisMonthProfit} unit="money" />}
-                    tooltip="本月至今公司净资产（现金 + 库存 + 货物）相对月初的变化"
+                    tooltip="本月至今公司现金的净变化（已加回国有分红；不含库存按市价重估）。公司入驻前不计入。"
                 />
                 <InfoRow
                     key="wd-last-month-profit"
                     subRow
                     disableFocus
-                    left="上月实际盈利"
+                    left="上月现金变化"
                     right={<NativeMoneyValue value={lastMonthProfit} unit="money" />}
-                    tooltip="上月的实际净资产变化"
+                    tooltip="上月公司现金的净变化（已加回国有分红）。入驻首月无上月数据。"
                 />
             </>
         );

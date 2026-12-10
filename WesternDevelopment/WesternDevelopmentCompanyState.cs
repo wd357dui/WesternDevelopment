@@ -14,10 +14,18 @@ namespace WesternDevelopment
 	{
 		public const uint CurrentVersion = 1;
 
+		/// <summary>Cash baseline has been captured after the company moved in.</summary>
+		public const uint kFlagCashBaselineReady = 1u << 0;
+
 		public uint m_Version;
 		public uint m_Flags;
 		public int m_Month;
-		public int m_WorthAtMonthStart;
+
+		/// <summary>
+		/// Resource.Money at the start of <see cref="m_Month"/>. Previously named
+		/// m_WorthAtMonthStart; slot and serialization order are unchanged.
+		/// </summary>
+		public int m_CashAtMonthStart;
 		public int m_ThisMonthProfit;
 		public int m_LastMonthProfit;
 		public int m_OwnDividendThisMonth;
@@ -37,7 +45,7 @@ namespace WesternDevelopment
 			writer.Write(m_Version);
 			writer.Write(m_Flags);
 			writer.Write(m_Month);
-			writer.Write(m_WorthAtMonthStart);
+			writer.Write(m_CashAtMonthStart);
 			writer.Write(m_ThisMonthProfit);
 			writer.Write(m_LastMonthProfit);
 			writer.Write(m_OwnDividendThisMonth);
@@ -56,7 +64,7 @@ namespace WesternDevelopment
 			reader.Read(out m_Version);
 			reader.Read(out m_Flags);
 			reader.Read(out m_Month);
-			reader.Read(out m_WorthAtMonthStart);
+			reader.Read(out m_CashAtMonthStart);
 			reader.Read(out m_ThisMonthProfit);
 			reader.Read(out m_LastMonthProfit);
 			reader.Read(out m_OwnDividendThisMonth);
