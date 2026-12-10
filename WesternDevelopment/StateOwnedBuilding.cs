@@ -28,15 +28,12 @@ namespace WesternDevelopment
 	/// Marker component on state-owned building instances. It carries no data of its own; the
 	/// live payout state lives in <see cref="WesternDevelopmentBuildingState"/>, which the
 	/// dividend system creates on first settlement.
+	///
+	/// It implements <see cref="IEmptySerializable"/> (not <c>ISerializable</c>): a serializer with
+	/// nothing to write must be declared empty, otherwise saving a city throws
+	/// <c>ComponentSerializerException("Nothing serialized for component null")</c>.
 	/// </summary>
-	public struct StateOwnedBuildingData : IComponentData, ISerializable
+	public struct StateOwnedBuildingData : IComponentData, IEmptySerializable
 	{
-		public void Serialize<TWriter>(TWriter writer) where TWriter : IWriter
-		{
-		}
-
-		public void Deserialize<TReader>(TReader reader) where TReader : IReader
-		{
-		}
 	}
 }

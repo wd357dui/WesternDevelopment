@@ -244,7 +244,7 @@ const BuildingRowView = ({
  */
 const StateOwnedBuildingList = () => {
     const rows = useValue(buildingRows$);
-    const [sortKey, setSortKey] = useState<SortKey>("expected");
+    const [sortKey, setSortKey] = useState<SortKey>("name");
     // Several rows can stay expanded at once; fold state is per building key.
     const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set());
 
@@ -258,7 +258,8 @@ const StateOwnedBuildingList = () => {
             return next;
         });
     }, []);
-    const sortKeyRef = useRef<SortKey>(sortKey);
+    // null so the first render always builds the initial order with the current sort key.
+    const sortKeyRef = useRef<SortKey | null>(null);
     const orderRef = useRef<string[]>([]);
 
     // Keep row order stable while values update (e.g. during a rate drag); only re-sort

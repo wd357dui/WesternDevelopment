@@ -174,6 +174,18 @@ export const registerStateOwnedSection = (registry: ModuleRegistry) => {
     const intTransformer: (value: number, start: number, end: number) => number =
         registry.get(kSliderPath, "intTransformer");
 
+    // A game update can rename one of these modules/paths. The section type must still be
+    // registered regardless (an unregistered C# __Type renders a red "Unknown element type").
+    // Do NOT test `typeof === "function"`: native components such as Slider are forwardRef
+    // objects (typeof "object"), and intTransformer is a function — so only check presence.
+    const widgetsReady =
+        InfoSectionFoldout != null &&
+        InfoRow != null &&
+        Slider != null &&
+        intTransformer != null;
+    if (!widgetsReady)
+        console.error("[WesternDevelopmentUI] native selected-info widgets unavailable; section renders empty");
+
     const StateOwnedSection = (props: SectionProps) => {
         const rate = useValue(selectedRate$);
         const maxRate = useValue(selectedMaxRate$);
@@ -201,7 +213,7 @@ export const registerStateOwnedSection = (registry: ModuleRegistry) => {
             }
         }, []);
 
-        if (rate < 0)
+        if (!widgetsReady || rate < 0)
             return null;
 
         const ceiling = maxRate > 0 ? maxRate : 100;
@@ -256,17 +268,6 @@ export const registerStateOwnedSection = (registry: ModuleRegistry) => {
 
     if (components == null) {
         console.error("[WesternDevelopmentUI] selected info section map not found");
-        return;
-    }
-    // A game update can rename one of these modules/paths. Bail out cleanly instead of
-    // throwing on render; the rest of the mod (panel, budget row) keeps working.
-    if (
-        typeof InfoSectionFoldout !== "function" ||
-        typeof InfoRow !== "function" ||
-        typeof Slider !== "function" ||
-        typeof intTransformer !== "function"
-    ) {
-        console.error("[WesternDevelopmentUI] native selected-info widgets unavailable; section disabled");
         return;
     }
 
