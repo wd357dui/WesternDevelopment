@@ -108,7 +108,7 @@ const transformCompanySection = (
                     subRow
                     disableFocus
                     left="本月现金变化"
-                    right={<NativeMoneyValue value={thisMonthProfit} unit="money" />}
+                    right={<NativeMoneyValue value={thisMonthProfit} unit="money" signed />}
                     tooltip="本月至今公司现金的净变化（已加回国有分红；不含库存按市价重估）。公司入驻前不计入。"
                 />
                 <InfoRow
@@ -116,7 +116,7 @@ const transformCompanySection = (
                     subRow
                     disableFocus
                     left="上月现金变化"
-                    right={<NativeMoneyValue value={lastMonthProfit} unit="money" />}
+                    right={<NativeMoneyValue value={lastMonthProfit} unit="money" signed />}
                     tooltip="上月公司现金的净变化（已加回国有分红）。入驻首月无上月数据。"
                 />
             </>
