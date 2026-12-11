@@ -33,6 +33,7 @@ namespace WesternDevelopment
 		private SelectedInfoUISystem m_SelectedInfoSystem;
 		private NameSystem m_NameSystem;
 		private EntityQuery m_BuildingQuery;
+		private EntityQuery m_EconomyParameterQuery;
 
 		protected override void OnCreate()
 		{
@@ -51,6 +52,7 @@ namespace WesternDevelopment
 				ComponentType.Exclude<Temp>(),
 				ComponentType.Exclude<Deleted>(),
 				ComponentType.Exclude<Placeholder>());
+			m_EconomyParameterQuery = GetEntityQuery(ComponentType.ReadOnly<EconomyParameterData>());
 
 			// Register our info-panel section directly instead of patching
 			// SelectedInfoUISystem.OnCreate: the section list is written every frame, so
@@ -74,10 +76,13 @@ namespace WesternDevelopment
 			AddUpdateBinding(new GetterValueBinding<int>(kGroup, "selectedMaxRate", GetSelectedMaxRate));
 			AddUpdateBinding(new GetterValueBinding<int>(kGroup, "selectedCompanyThisMonthProfit", GetSelectedCompanyThisMonthProfit));
 			AddUpdateBinding(new GetterValueBinding<int>(kGroup, "selectedCompanyLastMonthProfit", GetSelectedCompanyLastMonthProfit));
+			AddUpdateBinding(new GetterValueBinding<bool>(kGroup, "selectedIsStateOwned", GetSelectedIsStateOwned));
+			AddUpdateBinding(new GetterValueBinding<int>(kGroup, "selectedCompanyTopUp", GetSelectedCompanyTopUp));
 			AddUpdateBinding(new RawValueBinding(kGroup, "buildingRows", WriteBuildingRows));
 			AddBinding(new TriggerBinding<int, int, int>(kGroup, "setBuildingRate", SetBuildingRate));
 			AddBinding(new TriggerBinding<int>(kGroup, "setAllBuildingRates", SetAllBuildingRates));
 			AddBinding(new TriggerBinding<int>(kGroup, "setSelectedRate", SetSelectedRate));
+			AddBinding(new TriggerBinding<int>(kGroup, "injectCapital", InjectCapital));
 			Mod.LogSummary("StateOwnedUISystem created");
 		}
 
@@ -155,6 +160,94 @@ namespace WesternDevelopment
 
 			}
 			return sum;
+		}
+
+		/// <summary>
+		/// First company tenant of the selected building that can hold money. Capital injection
+		/// and cash readout target this one entity (a state-owned building normally has one tenant).
+		/// </summary>
+		private Entity GetSelectedTenant()
+		{
+			var entity = m_SelectedInfoSystem.selectedEntity;
+			if (entity == Entity.Null || !EntityManager.HasBuffer<Renter>(entity))
+				return Entity.Null;
+
+			var renters = EntityManager.GetBuffer<Renter>(entity);
+			for (var i = 0; i < renters.Length; i++)
+			{
+				var company = renters[i].m_Renter;
+				if (company != Entity.Null &&
+				    EntityManager.HasComponent<CompanyStatisticData>(company) &&
+				    EntityManager.HasBuffer<Resources>(company))
+					return company;
+			}
+			return Entity.Null;
+		}
+
+		/// <summary>Whether the selected building is state-owned (gates the injection panel).</summary>
+		private bool GetSelectedIsStateOwned()
+		{
+			var entity = m_SelectedInfoSystem.selectedEntity;
+			return entity != Entity.Null && EntityManager.HasComponent<StateOwnedBuildingData>(entity);
+		}
+
+		/// <summary>
+		/// Suggested injection that lifts the tenant above its wage reserve plus a 1000 buffer,
+		/// so the next settlement can actually pay dividends. Pre-fill only; the player decides.
+		/// </summary>
+		private int GetSelectedCompanyTopUp()
+		{
+			var company = GetSelectedTenant();
+			if (company == Entity.Null || m_EconomyParameterQuery.IsEmptyIgnoreFilter)
+				return 0;
+
+			var parameters = m_EconomyParameterQuery.GetSingleton<EconomyParameterData>();
+			var cash = EconomyUtils.GetResources(Resource.Money, EntityManager.GetBuffer<Resources>(company));
+			var reserve = StateOwnedDividendSystem.GetReserve(EntityManager, company, ref parameters);
+			var suggestion = (long)reserve + 1000 - cash;
+			return suggestion > 0 ? (int)math.min(suggestion, int.MaxValue) : 0;
+		}
+
+		/// <summary>
+		/// Manual capital injection: city treasury pays, tenant receives cash. The company's
+		/// month-start cash baseline is raised by the same amount so the injection is excluded
+		/// from the realized cash-flow row (it is a transfer, not operating income). Dividends
+		/// remain available immediately because settlement reads the live cash, not the baseline.
+		/// </summary>
+		private void InjectCapital(int amount)
+		{
+			if (amount <= 0)
+				return;
+
+			var company = GetSelectedTenant();
+			var city = m_CitySystem.City;
+			if (company == Entity.Null || city == Entity.Null ||
+			    !EntityManager.HasComponent<PlayerMoney>(city))
+				return;
+
+			var playerMoney = EntityManager.GetComponentData<PlayerMoney>(city);
+			if (playerMoney.money < amount)
+				return;
+
+			playerMoney.Subtract(amount);
+			EntityManager.SetComponentData(city, playerMoney);
+			EconomyUtils.AddResources(Resource.Money, amount, EntityManager.GetBuffer<Resources>(company));
+
+			// Keep the injection out of "本月现金流水" by lifting the baseline in step.
+			if (EntityManager.TryGetComponent<WesternDevelopmentCompanyState>(company, out var companyState) &&
+			    (companyState.m_Flags & WesternDevelopmentCompanyState.kFlagCashBaselineReady) != 0)
+			{
+				companyState.m_CashAtMonthStart = (int)math.min(
+					(long)companyState.m_CashAtMonthStart + amount, int.MaxValue);
+				EntityManager.SetComponentData(company, companyState);
+			}
+
+			// Force the selected-info panel to re-run CompanySection.OnProcess next frame, so
+			// the "账户余额" row (patched by CompanySectionCashPatch to read live cash) updates
+			// immediately instead of waiting for the native 256-tick refresh cycle.
+			m_SelectedInfoSystem.SetDirty();
+
+			Mod.LogSummary($"Capital injected: company={company.Index} amount={amount}");
 		}
 
 		/// <summary>Row data for the state-owned building management list.</summary>

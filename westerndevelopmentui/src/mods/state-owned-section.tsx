@@ -13,6 +13,7 @@ import {
     useState,
 } from "react";
 import { LocalizedNumber, signStyle } from "mods/native-ui";
+import styles from "mods/state-owned-panel.module.scss";
 
 // Native green money icon used elsewhere in the economy UI (pre-colored, no tint needed).
 const kMoneyIcon = "Media/Game/Icons/Money.svg";
@@ -40,7 +41,10 @@ const selectedRate$ = bindValue<number>("StateOwned", "selectedRate", -1);
 const selectedMaxRate$ = bindValue<number>("StateOwned", "selectedMaxRate", 100);
 const selectedCompanyThisMonthProfit$ = bindValue<number>("StateOwned", "selectedCompanyThisMonthProfit", 0);
 const selectedCompanyLastMonthProfit$ = bindValue<number>("StateOwned", "selectedCompanyLastMonthProfit", 0);
+const selectedIsStateOwned$ = bindValue<boolean>("StateOwned", "selectedIsStateOwned", false);
+const selectedCompanyTopUp$ = bindValue<number>("StateOwned", "selectedCompanyTopUp", 0);
 const setSelectedRate = bindTriggerWithArgs<[number]>("StateOwned", "setSelectedRate");
+const injectCapital = bindTriggerWithArgs<[number]>("StateOwned", "injectCapital");
 
 const NativeMoneyValue = ({
     value,
@@ -59,6 +63,77 @@ const NativeMoneyValue = ({
         <span className={className}>
             <NumberComponent value={value} unit={unit} signed={signed === true && value !== 0} />
         </span>
+    );
+};
+
+/**
+ * Manual capital injection foldout: the player pays from the city treasury to keep a
+ * state-owned tenant solvent so dividends can resume. Free-form amount plus step buttons
+ * whose magnitude scales with Ctrl / Shift modifiers. Injected below the native
+ * "账户余额" row, inside the company section.
+ */
+const CapitalInjectionPanel = ({
+    InfoSectionFoldout,
+    InfoRow,
+}: {
+    InfoSectionFoldout: ComponentType<any>;
+    InfoRow: ComponentType<any>;
+}) => {
+    const topUp = useValue(selectedCompanyTopUp$);
+    const [amount, setAmount] = useState("100");
+
+    const step = (event: { ctrlKey: boolean; shiftKey: boolean }) =>
+        event.ctrlKey && event.shiftKey ? 100000 :
+        event.shiftKey ? 10000 :
+        event.ctrlKey ? 1000 : 100;
+
+    const nudge = (direction: number, event: { ctrlKey: boolean; shiftKey: boolean }) => {
+        const current = Number(amount) || 0;
+        const next = Math.max(0, current + direction * step(event));
+        setAmount(String(next));
+    };
+
+    const doInject = () => {
+        const value = Math.floor(Number(amount));
+        if (Number.isFinite(value) && value > 0)
+            injectCapital(value);
+    };
+
+    const tooltip =
+        "从城市财政注资给该公司，补足现金后立即恢复分红能力。金额自由输入；加减按钮按住 Ctrl ×1000 / Shift ×10000 / Ctrl+Shift ×100000。「补足至可分红」自动填入准备金加 1000 的缓冲额，可再修改。";
+
+    return (
+        <InfoSectionFoldout
+            initialExpanded={false}
+            tooltip={tooltip}
+            header={
+                <InfoRow
+                    uppercase
+                    icon={kMoneyIcon}
+                    left="注资"
+                    right="从城市财政补充公司现金"
+                />
+            }
+        >
+            <div className={styles.injectRow}>
+                <button type="button" className={styles.toolButton}
+                    title="减少 100（Ctrl ×1000 / Shift ×10000 / Ctrl+Shift ×100000）"
+                    onClick={(e) => nudge(-1, e)}>−</button>
+                <input type="number" min={0} step={1} value={amount}
+                    className={styles.injectInput}
+                    onChange={(e) => setAmount(e.target.value)} />
+                <button type="button" className={styles.toolButton}
+                    title="增加 100（Ctrl ×1000 / Shift ×10000 / Ctrl+Shift ×100000）"
+                    onClick={(e) => nudge(1, e)}>+</button>
+                <button type="button" className={styles.toolButton}
+                    title={`补足到准备金 + 1000（建议 ${topUp}）`}
+                    onClick={() => setAmount(String(topUp))}>补足至可分红</button>
+                <button type="button" className={styles.toolButton}
+                    title="确认注资"
+                    disabled={!(Number(amount) > 0)}
+                    onClick={doInject}>注资</button>
+            </div>
+        </InfoSectionFoldout>
     );
 };
 
@@ -82,10 +157,12 @@ const transformCompanySection = (
     thisMonthProfit: number,
     lastMonthProfit: number,
     InfoRow: ComponentType<any>,
+    InfoSectionFoldout: ComponentType<any>,
+    showInjection: boolean,
 ): ReactNode => {
     if (Array.isArray(node))
         return node.map((child) =>
-            transformCompanySection(child, sectionProps, thisMonthProfit, lastMonthProfit, InfoRow));
+            transformCompanySection(child, sectionProps, thisMonthProfit, lastMonthProfit, InfoRow, InfoSectionFoldout, showInjection));
     if (!isValidElement(node))
         return node;
 
@@ -107,17 +184,17 @@ const transformCompanySection = (
                     key="wd-this-month-profit"
                     subRow
                     disableFocus
-                    left="本月现金变化"
+                    left="本月现金流水"
                     right={<NativeMoneyValue value={thisMonthProfit} unit="money" signed />}
-                    tooltip="本月至今公司现金的净变化（已加回国有分红；不含库存按市价重估）。公司入驻前不计入。"
+                    tooltip="本月至今的经营性现金流水（已加回国有分红、剔除玩家注资；不含库存按市价重估）。公司入驻前不计入。"
                 />
                 <InfoRow
                     key="wd-last-month-profit"
                     subRow
                     disableFocus
-                    left="上月现金变化"
+                    left="上月现金流水"
                     right={<NativeMoneyValue value={lastMonthProfit} unit="money" signed />}
-                    tooltip="上月公司现金的净变化（已加回国有分红）。入驻首月无上月数据。"
+                    tooltip="上月公司的经营性现金流水（已加回国有分红、剔除玩家注资）。入驻首月无上月数据。"
                 />
             </>
         );
@@ -130,13 +207,24 @@ const transformCompanySection = (
         const negativeStyle = balance < 0 && !negativeClass
             ? { color: kNegativeMoneyColor }
             : undefined;
-        return cloneElement(node as ReactElement<any>, {
+        const balanceRow = cloneElement(node as ReactElement<any>, {
             right: (
                 <span className={negativeClass} style={negativeStyle}>
                     {props.right}
                 </span>
             ),
         });
+        if (!showInjection || InfoSectionFoldout == null)
+            return balanceRow;
+        return (
+            <>
+                {balanceRow}
+                <CapitalInjectionPanel
+                    InfoSectionFoldout={InfoSectionFoldout}
+                    InfoRow={InfoRow}
+                />
+            </>
+        );
     }
 
     if (props?.children != null && typeof props.children !== "function") {
@@ -144,7 +232,7 @@ const transformCompanySection = (
             node as ReactElement<any>,
             undefined,
             Children.map(props.children, (child) =>
-                transformCompanySection(child, sectionProps, thisMonthProfit, lastMonthProfit, InfoRow)),
+                transformCompanySection(child, sectionProps, thisMonthProfit, lastMonthProfit, InfoRow, InfoSectionFoldout, showInjection)),
         );
     }
 
@@ -280,6 +368,7 @@ export const registerStateOwnedSection = (registry: ModuleRegistry) => {
         const ColoredCompanySection = (props: any) => {
             const thisMonthProfit = useValue(selectedCompanyThisMonthProfit$);
             const lastMonthProfit = useValue(selectedCompanyLastMonthProfit$);
+            const showInjection = useValue(selectedIsStateOwned$);
             let tree: ReactNode;
             try {
                 tree = nativeCompanySection(props);
@@ -298,6 +387,8 @@ export const registerStateOwnedSection = (registry: ModuleRegistry) => {
                 thisMonthProfit,
                 lastMonthProfit,
                 InfoRow,
+                InfoSectionFoldout,
+                showInjection,
             );
             // If neither injection point matched, the native tree changed shape. Warn once
             // so the incompatibility is visible rather than silently losing the rows/color.

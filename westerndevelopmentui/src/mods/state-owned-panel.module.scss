@@ -234,6 +234,29 @@
     font-size: var(--fontSizeS);
 }
 
+/* Capital-injection amount input: transparent field with theme text color. */
+.injectInput {
+    width: 104rem;
+    padding: 3rem 6rem;
+    border: 1rem solid var(--dividerColor);
+    border-radius: 4rem;
+    background-color: transparent;
+    color: var(--normalTextColor);
+    font-size: var(--fontSizeS);
+    font-family: inherit;
+    text-align: right;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.injectRow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4rem;
+    padding: 4rem 10rem 6rem 10rem;
+}
+
 .empty {
     padding: 16rem 12rem;
     color: var(--normalTextColor);

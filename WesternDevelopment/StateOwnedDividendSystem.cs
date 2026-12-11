@@ -216,7 +216,7 @@ namespace WesternDevelopment
 						state.m_Accumulator -= due;
 						var resources = EntityManager.GetBuffer<Resources>(company);
 						var cash = EconomyUtils.GetResources(Resource.Money, resources);
-						var available = math.max(0, cash - GetReserve(company, ref parameters));
+						var available = math.max(0, cash - GetReserve(EntityManager, company, ref parameters));
 						var pay = math.min(due, available);
 						if (pay > 0)
 						{
@@ -304,7 +304,7 @@ namespace WesternDevelopment
 								{
 									var resources = EntityManager.GetBuffer<Resources>(company);
 									cash = EconomyUtils.GetResources(Resource.Money, resources);
-									reserve = GetReserve(company, ref parameters);
+									reserve = GetReserve(EntityManager, company, ref parameters);
 								}
 								break;
 							}
@@ -367,7 +367,7 @@ namespace WesternDevelopment
 						var cash = hasResources
 							? EconomyUtils.GetResources(Resource.Money, EntityManager.GetBuffer<Resources>(company))
 							: -1;
-						var reserve = hasResources ? GetReserve(company, ref parameters) : -1;
+						var reserve = hasResources ? GetReserve(EntityManager, company, ref parameters) : -1;
 						var available = hasResources ? math.max(0, cash - reserve) : -1;
 						var due = (int)(state.m_Accumulator +
 							math.max(0, statistic.m_Profit) / (float)kUpdatesPerDay * state.m_DividendRate / 100f);
@@ -443,11 +443,11 @@ namespace WesternDevelopment
 		}
 
 		/// <summary>Cash the company must keep to pay wages; never touched by dividends.</summary>
-		private int GetReserve(Entity company, ref EconomyParameterData parameters)
+		internal static int GetReserve(EntityManager entityManager, Entity company, ref EconomyParameterData parameters)
 		{
 			var wage = 0;
-			if (EntityManager.HasBuffer<Employee>(company))
-				wage = EconomyUtils.CalculateTotalWage(EntityManager.GetBuffer<Employee>(company), ref parameters);
+			if (entityManager.HasBuffer<Employee>(company))
+				wage = EconomyUtils.CalculateTotalWage(entityManager.GetBuffer<Employee>(company), ref parameters);
 			// CalculateTotalWage returns a monthly wage, so keep only a few days of it.
 			return math.max(kMinimumReserve, wage * kReserveWageDays / 30);
 		}
