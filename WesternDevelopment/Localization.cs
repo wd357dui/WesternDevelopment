@@ -142,7 +142,7 @@ namespace WesternDevelopment
 				"Income Tax Revenue",
 				"Revenue from income tax.",
 				"Income tax rate.",
-				"Income tax is collected from citizens' monthly wages.\r\n\r\nTax rates can be set individually based on each citizen education level.\r\n\r\nLow taxes encourage citizens to move into the city. Lower taxes also help residential buildings level up faster, since more money is left over after upkeep expenses are paid.\r\n\r\nHigher taxes bring more money into the city’s treasury, but can drive away the citizens not willing to pay as much. Higher taxes also slow down residential building level ups, as there is less money left for improvement after expenses are paid.",
+				"Income tax is collected from citizens' monthly wages.\r\n\r\nTax rates can be set individually based on each citizen education level.\r\n\r\nLow taxes encourage citizens to move into the city. Lower taxes also help residential buildings level up faster, since more money is left over after upkeep expenses are paid.\r\n\r\nHigher taxes bring more money into the city's treasury, but can drive away the citizens not willing to pay as much. Higher taxes also slow down residential building level ups, as there is less money left for improvement after expenses are paid.",
 				"Taxes are collected from households and companies.\r\n\r\nIncome tax is based on monthly wages. Company taxes are based on monthly profits.\r\n\r\nLow taxes encourage new citizens to move into the city, and increase companies' chances of becoming successful. Low taxes also help buildings level up faster, as more money is left over after the building upkeep expenses are paid.\r\n\r\nHigh taxes bring in more money for the city, but can drive away citizens, and they cut into companies' profits. High taxes also make building leveling up slower, since there is less cash left after paying for upkeep expenses.",
 			},
 			["es-ES"] = new[]
@@ -378,6 +378,18 @@ namespace WesternDevelopment
 			entries["EconomyPanel.BUDGET_ITEM[" + id + "]"] = name;
 			entries["EconomyPanel.BUDGET_ITEM_DESCRIPTION[" + id + "]"] = description;
 			entries["EconomyPanel.BUDGET_SUB_ITEM[" + id + "]"] = name;
+
+			// Title / confirm-action copy for the native one-way conversion dialog. The
+			// message body is built in C# (ConvertToStateOwnedSection.FormatMoney) so it can
+			// bake in the game's current currency symbol; the dialog renders it as plain text.
+			var (title, confirm) = m_LocaleId switch
+			{
+				"zh-HANS" => ("转为国有", "确认转为国有"),
+				"zh-HANT" => ("轉為國有", "確認轉為國有"),
+				_ => ("Convert to State-Owned", "Confirm Conversion"),
+			};
+			entries["WesternDevelopment.CONVERT_CONFIRM[TITLE]"] = title;
+			entries["WesternDevelopment.CONVERT_CONFIRM[Confirm]"] = confirm;
 		}
 		private void AddEntries(Dictionary<string, string> entries, IReadOnlyDictionary<string, string> clones)
 		{

@@ -1,4 +1,4 @@
-import { bindTriggerWithArgs, bindValue, useValue } from "cs2/api";
+import { bindTrigger, bindTriggerWithArgs, bindValue, useValue } from "cs2/api";
 import { ModuleRegistry } from "cs2/modding";
 import {
     Children,
@@ -12,6 +12,7 @@ import {
     useRef,
     useState,
 } from "react";
+import { Icon } from "cs2/ui";
 import { LocalizedNumber, signStyle } from "mods/native-ui";
 import styles from "mods/state-owned-panel.module.scss";
 
@@ -29,6 +30,7 @@ const kSliderPath = "game-ui/common/input/slider/slider.tsx";
 // The info panel dispatches sections by __Type, which InfoSectionBase writes as
 // GetType().FullName. Registering this key makes our C# StateOwnedInfoSection render.
 const kStateOwnedSectionType = "WesternDevelopment.StateOwnedInfoSection";
+const kConvertSectionType = "WesternDevelopment.ConvertToStateOwnedSection";
 
 // Native company section: it renders CompanySection.BankBalance without a sign class,
 // so wrap the native element tree and color only that row when it is negative.
@@ -45,6 +47,7 @@ const selectedIsStateOwned$ = bindValue<boolean>("StateOwned", "selectedIsStateO
 const selectedCompanyTopUp$ = bindValue<number>("StateOwned", "selectedCompanyTopUp", 0);
 const setSelectedRate = bindTriggerWithArgs<[number]>("StateOwned", "setSelectedRate");
 const injectCapital = bindTriggerWithArgs<[number]>("StateOwned", "injectCapital");
+const convertSelectedToStateOwned = bindTrigger("ConvertToStateOwnedSection", "convertSelectedToStateOwned");
 
 const NativeMoneyValue = ({
     value,
@@ -354,6 +357,24 @@ export const registerStateOwnedSection = (registry: ModuleRegistry) => {
         );
     };
 
+    // Offered only for placed signature / specialised-industry buildings that are not yet
+    // state-owned. The button only carries the label; the cash icon and fee sit to its right.
+    // The confirmation prompt is the game's native dialog, raised from C# on trigger.
+    const ConvertSection = (props: { cost?: number }) => {
+        if (!widgetsReady)
+            return null;
+        const cost = props.cost ?? 0;
+        return (
+            <div className={styles.injectRow}>
+                <button type="button" className={styles.toolButton}
+                    title="把这座建筑转为国有，公司利润按分红率上缴城市（单向，不可转回）"
+                    onClick={() => convertSelectedToStateOwned()}>转为国有</button>
+                <Icon src={kMoneyIcon} className={styles.buttonIcon} />
+                <NativeMoneyValue value={cost} unit="money" />
+            </div>
+        );
+    };
+
     if (components == null) {
         console.error("[WesternDevelopmentUI] selected info section map not found");
         return;
@@ -405,5 +426,6 @@ export const registerStateOwnedSection = (registry: ModuleRegistry) => {
     }
 
     components[kStateOwnedSectionType] = StateOwnedSection;
-    console.log("[WesternDevelopmentUI] registered state-owned info section");
+    components[kConvertSectionType] = ConvertSection;
+    console.log("[WesternDevelopmentUI] registered state-owned / convert info sections");
 };

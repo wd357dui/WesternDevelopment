@@ -406,6 +406,34 @@ namespace WesternDevelopment
 		}
 
 		/// <summary>
+		/// Whether a placed building can be converted to state-owned: it must be a real
+		/// signature building or specialised-industry building (the two sources the mod clones
+		/// into state-owned variants), not already state-owned, not purely residential, and not
+		/// a prefab/tool preview/deleted/placeholder instance.
+		/// </summary>
+		internal static bool CanConvertToStateOwned(
+			EntityManager entityManager, PrefabSystem prefabSystem, Entity building)
+		{
+			if (building == Entity.Null)
+				return false;
+			if (entityManager.HasComponent<StateOwnedBuildingData>(building))
+				return false;
+			if (entityManager.HasComponent<PrefabData>(building) ||
+			    entityManager.HasComponent<Temp>(building) ||
+			    entityManager.HasComponent<Deleted>(building) ||
+			    entityManager.HasComponent<Placeholder>(building))
+				return false;
+			if (IsResidential(entityManager, building))
+				return false;
+			if (!entityManager.TryGetComponent<PrefabRef>(building, out var prefabRef))
+				return false;
+			if (!prefabSystem.TryGetPrefab<PrefabBase>(prefabRef.m_Prefab, out var prefab) || prefab == null)
+				return false;
+			return prefab.TryGet<SignatureBuilding>(out _) ||
+			       prefab.TryGet<Game.Prefabs.ExtractorFacility>(out _);
+		}
+
+		/// <summary>
 		/// Category default dividend rate (industry vs. signature) from the current settings,
 		/// clamped to 0..100. This is the ceiling a freshly placed building adopts.
 		/// </summary>

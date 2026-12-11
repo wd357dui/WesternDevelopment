@@ -90,6 +90,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 5rem;
     padding: 3rem 10rem;
     border: none;
     border-radius: 4rem;
@@ -110,6 +111,12 @@
 
 .toolButton:global(.selected) {
     background-color: var(--selectedColor);
+}
+
+/* Cash icon next to the amount inside the convert button. */
+.buttonIcon {
+    width: 16rem;
+    height: 16rem;
 }
 
 .listScroll {
@@ -160,81 +167,21 @@
     font-size: var(--fontSizeS);
 }
 
-.rateActive {
-    flex: none;
-    color: var(--highlightGreen);
-    font-size: var(--fontSizeS);
-}
-
-.ratePaused {
-    flex: none;
-    color: var(--normalTextColor);
-    opacity: 0.72;
-    font-size: var(--fontSizeS);
-}
-
-.rowBottom {
-    display: flex;
-    align-items: center;
-    gap: 10rem;
-    width: 100%;
-    margin-top: 2rem;
-    color: var(--normalTextColor);
+.rowSub {
+    display: block;
+    padding-top: 2rem;
     opacity: 0.72;
     font-size: var(--fontSizeXS);
 }
 
-.metric {
-    display: inline-flex;
-    align-items: center;
-    gap: 2rem;
-    white-space: nowrap;
+.rowMoney {
+    flex: 0 0 auto;
 }
 
-.detail {
-    padding: 2rem 12rem 8rem 12rem;
+.sortButton {
+    min-width: 0;
 }
 
-.sliderWrap {
-    padding: 2rem 0 4rem 0;
-}
-
-.sliderLabel {
-    margin-bottom: 2rem;
-    color: var(--normalTextColor);
-    opacity: 0.72;
-    font-size: var(--fontSizeXS);
-    white-space: nowrap;
-}
-
-.detailRow {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 2rem 0;
-    font-size: var(--fontSizeS);
-}
-
-.detailLabel {
-    color: var(--normalTextColor);
-    opacity: 0.72;
-}
-
-.detailActions {
-    display: flex;
-    align-items: center;
-    gap: 8rem;
-    margin-top: 6rem;
-}
-
-.detailNote {
-    padding: 2rem 0;
-    color: var(--normalTextColor);
-    opacity: 0.72;
-    font-size: var(--fontSizeS);
-}
-
-/* Capital-injection amount input: transparent field with theme text color. */
 .injectInput {
     width: 104rem;
     padding: 3rem 6rem;
@@ -257,11 +204,28 @@
     padding: 4rem 10rem 6rem 10rem;
 }
 
-.empty {
-    padding: 16rem 12rem;
+.detailRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8rem;
+    padding: 3rem 0;
+}
+
+.detailValue {
+    font-variant-numeric: tabular-nums;
+}
+
+.detailActions {
+    display: flex;
+    align-items: center;
+    gap: 8rem;
+    margin-top: 6rem;
+}
+
+.detailNote {
+    padding: 2rem 0;
     color: var(--normalTextColor);
     opacity: 0.72;
     font-size: var(--fontSizeS);
-    text-align: center;
 }
-

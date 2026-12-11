@@ -59,7 +59,8 @@ namespace WesternDevelopment
 			// adding it here is enough and does not depend on Harmony timing.
 			var section = World.GetOrCreateSystemManaged<StateOwnedInfoSection>();
 			m_SelectedInfoSystem.AddMiddleSection(section);
-			Mod.LogSummary("StateOwnedInfoSection registered to middle sections");
+			m_SelectedInfoSystem.AddMiddleSection(World.GetOrCreateSystemManaged<ConvertToStateOwnedSection>());
+			Mod.LogSummary("StateOwnedInfoSection / ConvertToStateOwnedSection registered to middle sections");
 
 			AddUpdateBinding(new GetterValueBinding<int>(kGroup, "cash", GetCash));
 			AddUpdateBinding(new GetterValueBinding<int>(kGroup, "paidThisMonth", () => ToInt(StateOwnedDividendSystem.PaidThisMonth)));
