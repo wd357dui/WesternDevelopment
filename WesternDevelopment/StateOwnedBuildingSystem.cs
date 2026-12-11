@@ -21,21 +21,11 @@ namespace WesternDevelopment
 		/// <summary>Build cost of a state-owned variant. Exact balance is still to be decided.</summary>
 		public const uint ConstructionCost = 50000u;
 
-		/// <summary>Suffix for eased requirement prefabs cloned from the base game's shared ones.</summary>
-		private const string EasedRequirementSuffix = " StateOwnedEased";
-
 		private PrefabSystem m_PrefabSystem;
 		private EntityQuery m_PrefabQuery;
 		private int m_FrameCounter;
 		private bool m_Done;
 		private bool m_MissingLogged;
-
-		// index -> milestone prefab, built once before cloning variants
-		private readonly Dictionary<int, MilestonePrefab> m_MilestonesByIndex = new();
-		// original requirement prefab -> eased clone, so each base prefab is cloned once
-		private readonly Dictionary<PrefabBase, PrefabBase> m_EasedRequirements = new();
-		private int m_MilestoneLoweredCount;
-		private int m_RequirementEasedCount;
 
 		private static readonly Dictionary<string, string> s_ClonedNames = new();
 
@@ -86,20 +76,6 @@ namespace WesternDevelopment
 			var extractorWithoutUi = 0;
 			try
 			{
-				// Collect milestones first so unlock requirements can be re-pointed to a
-				// lower tier before the cloned buildings are registered.
-				// NOTE: TryGetPrefab<T> returns true for any valid PrefabData even when the
-				// prefab is not of type T (it does `as T`), so the result must be null-checked.
-				for (var i = 0; i < entities.Length; i++)
-				{
-					if (!m_PrefabSystem.TryGetPrefab<PrefabBase>(entities[i], out var candidate))
-						continue;
-					if (candidate is not MilestonePrefab milestone)
-						continue;
-					if (!m_MilestonesByIndex.ContainsKey(milestone.m_Index))
-						m_MilestonesByIndex[milestone.m_Index] = milestone;
-				}
-
 				for (var i = 0; i < entities.Length; i++)
 				{
 					if (!m_PrefabSystem.TryGetPrefab<PrefabBase>(entities[i], out var prefab))
@@ -152,10 +128,6 @@ namespace WesternDevelopment
 					clone.asset = null;
 					clone.Remove<ObsoleteIdentifiers>();
 
-					// Ease unlock conditions on the state-owned variant only: milestone
-					// requirements drop one tier, other numeric requirements are halved.
-					LowerUnlockRequirements(clone);
-
 					clone.AddOrGetComponent<StateOwnedBuilding>();
 
 					var placeable = clone.AddOrGetComponent<PlaceableObject>();
@@ -185,8 +157,7 @@ namespace WesternDevelopment
 
 			Mod.LogSummary(
 				$"State-owned scan: signatures={signatures}, extractors={extractors}, " +
-				$"extractorNotBuilding={extractorNotBuilding}, extractorWithoutUi={extractorWithoutUi}, created={created}, " +
-				$"milestonesLowered={m_MilestoneLoweredCount}, requirementsEased={m_RequirementEasedCount}");
+				$"extractorNotBuilding={extractorNotBuilding}, extractorWithoutUi={extractorWithoutUi}, created={created}");
 
 			if (created > 0)
 			{
@@ -196,126 +167,6 @@ namespace WesternDevelopment
 
 			return true;
 		}
-
-		/// <summary>
-		/// Rewrites the cloned building's Unlockable requirements: milestone requirements are
-		/// replaced with the previous milestone tier (lowest tier -> requirement removed), and
-		/// numeric requirement prefabs are replaced with eased clones whose thresholds are halved.
-		/// The original prefabs are never modified.
-		/// </summary>
-		private void LowerUnlockRequirements(PrefabBase clone)
-		{
-			if (!clone.TryGet<Unlockable>(out var unlockable))
-				return;
-
-			unlockable.m_RequireAll = EaseRequirementArray(unlockable.m_RequireAll);
-			unlockable.m_RequireAny = EaseRequirementArray(unlockable.m_RequireAny);
-		}
-
-		private PrefabBase[] EaseRequirementArray(PrefabBase[] requirements)
-		{
-			if (requirements == null || requirements.Length == 0)
-				return requirements;
-
-			var result = new List<PrefabBase>(requirements.Length);
-			foreach (var requirement in requirements)
-			{
-				if (requirement == null)
-				{
-					result.Add(null);
-					continue;
-				}
-
-				if (requirement is MilestonePrefab milestone)
-				{
-					// Drop one tier. Lowest tier (no lower milestone exists) removes the requirement.
-					if (m_MilestonesByIndex.TryGetValue(milestone.m_Index - 1, out var lowerMilestone))
-					{
-						result.Add(lowerMilestone);
-						m_MilestoneLoweredCount++;
-					}
-					continue;
-				}
-
-				result.Add(EaseNumericRequirement(requirement));
-			}
-			return result.ToArray();
-		}
-
-		/// <summary>
-		/// Returns an eased clone of a numeric requirement prefab (thresholds halved), cached
-		/// per original prefab. Prefabs without numeric thresholds are returned unchanged.
-		/// </summary>
-		private PrefabBase EaseNumericRequirement(PrefabBase requirement)
-		{
-			if (!HasNumericThreshold(requirement))
-				return requirement;
-			if (m_EasedRequirements.TryGetValue(requirement, out var eased))
-				return eased;
-
-			var cloneName = requirement.name + EasedRequirementSuffix;
-			var clone = requirement.Clone(cloneName);
-			if (clone == null)
-			{
-				Mod.log.Error($"Could not clone unlock requirement '{requirement.name}'");
-				return requirement;
-			}
-
-			clone.asset = null;
-			clone.Remove<ObsoleteIdentifiers>();
-			HalveThresholds(clone);
-
-			if (!m_PrefabSystem.AddPrefab(clone))
-			{
-				Mod.log.Error($"Failed to register eased unlock requirement '{cloneName}'");
-				return requirement;
-			}
-
-			m_EasedRequirements[requirement] = clone;
-			m_RequirementEasedCount++;
-			return clone;
-		}
-
-		private static bool HasNumericThreshold(PrefabBase requirement)
-		{
-			return requirement is CitizenRequirementPrefab ||
-			       requirement is ZoneBuiltRequirementPrefab ||
-			       requirement is ObjectBuiltRequirementPrefab ||
-			       requirement is StrictObjectBuiltRequirementPrefab ||
-			       requirement is ProcessingRequirementPrefab ||
-			       requirement is TransportRequirementPrefab;
-		}
-
-		private static void HalveThresholds(PrefabBase clone)
-		{
-			switch (clone)
-			{
-				case CitizenRequirementPrefab citizen:
-					citizen.m_MinimumPopulation = Half(citizen.m_MinimumPopulation);
-					citizen.m_MinimumHappiness = Half(citizen.m_MinimumHappiness);
-					break;
-				case ZoneBuiltRequirementPrefab zone:
-					zone.m_MinimumSquares = Half(zone.m_MinimumSquares);
-					zone.m_MinimumCount = Half(zone.m_MinimumCount);
-					zone.m_MinimumLevel = Half(zone.m_MinimumLevel);
-					break;
-				case ObjectBuiltRequirementPrefab obj:
-					obj.m_MinimumCount = Half(obj.m_MinimumCount);
-					break;
-				case StrictObjectBuiltRequirementPrefab strict:
-					strict.m_MinimumCount = Half(strict.m_MinimumCount);
-					break;
-				case ProcessingRequirementPrefab processing:
-					processing.m_MinimumProducedAmount = Half(processing.m_MinimumProducedAmount);
-					break;
-				case TransportRequirementPrefab transport:
-					transport.m_MinimumTransportedPassenger = Half(transport.m_MinimumTransportedPassenger);
-					transport.m_MinimumTransportedCargo = Half(transport.m_MinimumTransportedCargo);
-					break;
-			}
-		}
-
-		private static int Half(int value) => value <= 1 ? value : value / 2;
 
 		private bool PrefabExists(string name)
 		{

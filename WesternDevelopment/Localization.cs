@@ -400,6 +400,12 @@ namespace WesternDevelopment
 					? original
 					: pair.Value;
 				entries["Assets.NAME[" + pair.Key + "]"] = name + m_Suffix;
+
+				// The state-owned variant should show the original building's description as-is
+				// (no suffix) - copy the source prefab's DESCRIPTION entry under the clone's key.
+				var originalDescriptionKey = "Assets.DESCRIPTION[" + pair.Value + "]";
+				if (m_Manager.activeDictionary.TryGetValue(originalDescriptionKey, out var description))
+					entries["Assets.DESCRIPTION[" + pair.Key + "]"] = description;
 			}
 		}
 
