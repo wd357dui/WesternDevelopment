@@ -389,6 +389,23 @@ namespace WesternDevelopment
 		}
 
 		/// <summary>
+		/// Whether a building is purely residential (has residential properties and no
+		/// sellable/manufactured/stored output). Such buildings have no company tenants and
+		/// never pay dividends, so both the info-panel section and the management list hide them.
+		/// </summary>
+		internal static bool IsResidential(EntityManager entityManager, Entity building)
+		{
+			if (!entityManager.TryGetComponent<PrefabRef>(building, out var prefabRef))
+				return false;
+			if (!entityManager.TryGetComponent<BuildingPropertyData>(prefabRef.m_Prefab, out var properties))
+				return false;
+			return properties.m_ResidentialProperties > 0 &&
+			       properties.m_AllowedSold == Resource.NoResource &&
+			       properties.m_AllowedManufactured == Resource.NoResource &&
+			       properties.m_AllowedStored == Resource.NoResource;
+		}
+
+		/// <summary>
 		/// Category default dividend rate (industry vs. signature) from the current settings,
 		/// clamped to 0..100. This is the ceiling a freshly placed building adopts.
 		/// </summary>

@@ -18,7 +18,7 @@ namespace WesternDevelopment
 	{
 		public const string ItemId = "StateOwnedDividend";
 		public const int SourceIndex = 15;
-		public static readonly Color Color = new Color(0.255f, 0.847f, 0.502f);
+		public static readonly Color Color = new Color(0.086f, 0.396f, 0.204f);
 
 		public static readonly FieldInfo BudgetField =
 			AccessTools.Field(typeof(BudgetUISystem), "m_CityServiceBudgetSystem");

@@ -69,7 +69,7 @@ namespace WesternDevelopment
 			// is written by StateOwnedDividendSystem only on its slow GameSimulation interval
 			// (and returns early before a city/economy exists), so a freshly loaded save shows
 			// 0 until the first dividend tick advances simulation.
-			AddUpdateBinding(new GetterValueBinding<int>(kGroup, "buildings", () => m_BuildingQuery.CalculateEntityCount()));
+			AddUpdateBinding(new GetterValueBinding<int>(kGroup, "buildings", CountBuildings));
 			AddUpdateBinding(new GetterValueBinding<int>(kGroup, "selectedRate", GetSelectedRate));
 			AddUpdateBinding(new GetterValueBinding<int>(kGroup, "selectedMaxRate", GetSelectedMaxRate));
 			AddUpdateBinding(new GetterValueBinding<int>(kGroup, "selectedCompanyThisMonthProfit", GetSelectedCompanyThisMonthProfit));
@@ -225,6 +225,29 @@ namespace WesternDevelopment
 			writer.ArrayEnd();
 		}
 
+		/// <summary>
+		/// Header count, same source as buildingRows but excluding purely residential
+		/// buildings (which are hidden from the management list and never pay dividends).
+		/// </summary>
+		private int CountBuildings()
+		{
+			var count = 0;
+			var buildings = m_BuildingQuery.ToEntityArray(Allocator.Temp);
+			try
+			{
+				for (var i = 0; i < buildings.Length; i++)
+				{
+					if (!StateOwnedDividendSystem.IsResidential(EntityManager, buildings[i]))
+						count++;
+				}
+			}
+			finally
+			{
+				buildings.Dispose();
+			}
+			return count;
+		}
+
 		private List<BuildingRow> CollectBuildingRows()
 		{
 			var rows = new List<BuildingRow>();
@@ -234,6 +257,8 @@ namespace WesternDevelopment
 				for (var i = 0; i < buildings.Length; i++)
 				{
 					var entity = buildings[i];
+					if (StateOwnedDividendSystem.IsResidential(EntityManager, entity))
+						continue;
 					GetRateAndCeiling(entity, out var rate, out var ceiling);
 
 					var expected = 0f;
@@ -368,12 +393,15 @@ namespace WesternDevelopment
 		private void SetAllBuildingRates(int mode)
 		{
 			var buildings = m_BuildingQuery.ToEntityArray(Allocator.Temp);
-			var count = buildings.Length;
+			var count = 0;
 			try
 			{
 				for (var i = 0; i < buildings.Length; i++)
 				{
 					var entity = buildings[i];
+					if (StateOwnedDividendSystem.IsResidential(EntityManager, entity))
+						continue;
+					count++;
 					var state = EnsureState(entity);
 					var ceiling = math.clamp(state.m_RateCeiling, 0, 100);
 					state.m_DividendRate = mode == 0 || ceiling <= 0 ? -1 : ceiling;
