@@ -2,6 +2,8 @@ using Colossal.Entities;
 using Colossal.UI.Binding;
 using Game.Buildings;
 using Game.Companies;
+using Game.Economy;
+using Game.Prefabs;
 using Game.UI.InGame;
 using Unity.Entities;
 using UnityEngine.Scripting;
@@ -40,7 +42,24 @@ namespace WesternDevelopment
 
 		protected override void OnUpdate()
 		{
-			visible = EntityManager.HasComponent<StateOwnedBuildingData>(selectedEntity);
+			visible = EntityManager.HasComponent<StateOwnedBuildingData>(selectedEntity) &&
+			          !IsResidentialBuilding();
+		}
+
+		/// <summary>
+		/// Purely residential signature buildings have no company tenants, so they never
+		/// pay dividends. Hiding the whole section avoids a misleading zero-rate slider.
+		/// A building is residential only when it has residential properties and no
+		/// economic output (no sellable/manufactured/stored resources).
+		/// </summary>
+		private bool IsResidentialBuilding()
+		{
+			if (!EntityManager.TryGetComponent<BuildingPropertyData>(selectedPrefab, out var properties))
+				return false;
+			return properties.m_ResidentialProperties > 0 &&
+			       properties.m_AllowedSold == Resource.NoResource &&
+			       properties.m_AllowedManufactured == Resource.NoResource &&
+			       properties.m_AllowedStored == Resource.NoResource;
 		}
 
 		protected override void OnProcess()
