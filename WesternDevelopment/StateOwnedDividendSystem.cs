@@ -32,6 +32,9 @@ namespace WesternDevelopment
 		private const int kMinimumReserve = 1000;
 		private const int kReserveWageDays = 3;
 
+		/// <summary>How many settled months of dividend history are kept for the statistics chart.</summary>
+		private const int kHistoryMonths = 12;
+
 		/// <summary>Total money paid by this system, used by the budget panel.</summary>
 		public static long TotalDividendPaid { get; private set; }
 
@@ -267,6 +270,9 @@ namespace WesternDevelopment
 				var month = m_SimulationSystem.frameIndex / 262144u;
 				if ((int)month != ledger.m_Month)
 				{
+					// Record the month that just ended before resetting its counter, so the
+					// statistics chart keeps a rolling 12-month history.
+					RecordHistory(city, ledger.m_Month, PaidThisMonth, m_SimulationSystem.frameIndex);
 					ledger.m_Month = (int)month;
 					LastMonthPaid = PaidThisMonth;
 					PaidThisMonth = 0;
@@ -324,6 +330,27 @@ namespace WesternDevelopment
 			{
 				buildings.Dispose();
 			}
+		}
+
+		/// <summary>
+		/// Appends one settled month to the city-wide rolling history (kept in a
+		/// <see cref="WesternDevelopmentDividendHistory"/> buffer, newest last, capped at
+		/// <see cref="kHistoryMonths"/>).
+		/// </summary>
+		private void RecordHistory(Entity city, int month, long paid, uint frameIndex)
+		{
+			if (!EntityManager.HasBuffer<WesternDevelopmentDividendHistory>(city))
+				EntityManager.AddBuffer<WesternDevelopmentDividendHistory>(city);
+
+			var history = EntityManager.GetBuffer<WesternDevelopmentDividendHistory>(city);
+			history.Add(new WesternDevelopmentDividendHistory
+			{
+				m_Month = month,
+				m_Paid = paid,
+				m_FrameIndex = frameIndex,
+			});
+			while (history.Length > kHistoryMonths)
+				history.RemoveAt(0);
 		}
 
 		/// <summary>Temporary one-shot dump of the exact entities used by dividend settlement.</summary>

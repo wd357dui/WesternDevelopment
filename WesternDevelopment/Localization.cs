@@ -378,6 +378,9 @@ namespace WesternDevelopment
 			entries["EconomyPanel.BUDGET_ITEM[" + id + "]"] = name;
 			entries["EconomyPanel.BUDGET_ITEM_DESCRIPTION[" + id + "]"] = description;
 			entries["EconomyPanel.BUDGET_SUB_ITEM[" + id + "]"] = name;
+			// City-statistics panel: the synthetic "国有分红" tree item and chart legend.
+			entries["Statistics.STATISTIC[" + id + "]"] = name;
+			entries["StatisticsPanel.STAT_TITLE[" + id + "]"] = name;
 
 			// Title / confirm-action copy for the native one-way conversion dialog. The
 			// message body is built in C# (ConvertToStateOwnedSection.FormatMoney) so it can
