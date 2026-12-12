@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" viewBox="0 0 512 256">
+  <!-- 方案 B：纯白线稿 glyph（按钮实际效果），左深底 / 右浅底对照 -->
+  <rect width="256" height="256" fill="#20303C"/>
+  <rect x="256" width="256" height="256" fill="#E8EDF1"/>
+
+  <g id="glyph" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 山形基准线 -->
+    <path d="M40 172 L84 146 L104 164 L128 150 L160 174 L216 174"
+          stroke-width="3" stroke-dasharray="7 5"/>
+    <!-- 塔腿 -->
+    <path d="M96 172 L114 74 M160 172 L142 74" stroke-width="6"/>
+    <!-- 塔顶 -->
+    <path d="M114 74 L128 58 L142 74" stroke-width="6"/>
+    <!-- 横担（单层，保证 28px 下可读） -->
+    <path d="M80 92 H176" stroke-width="6"/>
+    <!-- 绝缘子 -->
+    <path d="M80 92 V106 M176 92 V106" stroke-width="4.5"/>
+    <!-- 桁架 -->
+    <path d="M102 138 H154 M102 138 L154 172 M154 138 L102 172" stroke-width="4"/>
+    <!-- 导线 -->
+    <path d="M80 106 Q104 148 128 150 Q152 148 176 106" stroke-width="5" stroke-dasharray="0"/>
+  </g>
+
+  <use href="#glyph" transform="translate(256 0)" stroke="#20303C"/>
+  <use href="#glyph" stroke="#FFFFFF"/>
+</svg>

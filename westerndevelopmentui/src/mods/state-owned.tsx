@@ -40,8 +40,8 @@ const buildingRows$ = bindValue<BuildingRow[]>("StateOwned", "buildingRows", [])
 const setBuildingRate = bindTriggerWithArgs<[number, number, number]>("StateOwned", "setBuildingRate");
 const setAllBuildingRates = bindTriggerWithArgs<[number]>("StateOwned", "setAllBuildingRates");
 
-// Same glyph/button as the native Info View entry for reference.
-const kEntryIcon = "Media/Glyphs/Info.svg";
+// Mod-authored glyph, deployed next to the assembly and served by the "western-dev" host.
+const kEntryIcon = "coui://western-dev/images/west-dev.svg";
 
 // Shared theme for compact panel buttons (sort, batch, row actions).
 const kToolButtonTheme = { button: styles.toolButton };

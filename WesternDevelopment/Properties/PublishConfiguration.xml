@@ -4,22 +4,69 @@
 	<!--Name of the mod to display to players-->
 	<DisplayName Value="WesternDevelopment" />
 	<!--Short description of the mod-->
-	<ShortDescription Value="This is a short description" />
+	<ShortDescription Value="State-owned economy: build or convert landmark buildings, industry zones and resource extractors as state assets that pay monthly dividends." />
 	<!--Long description of the mod. Single line or multi line. Supports minimal markdown subset-->
-	<!--LongDescription Value="This is a long description" /-->
 	<LongDescription>
-This is a long description
+**Western Development** adds a state-owned economy layer to Cities: Skylines II.
+
+Landmark buildings, industry zones and resource extractors can be built as state-owned assets that pay dividends into your treasury every month.
+
+## State-owned assets
+
+- 72 landmark buildings (signature buildings) gain a state-owned variant in the build menu, alongside 9 state-owned industry-zone entries, their zoned buildings and 22 resource extractor buildings.
+- Convert an existing building in one click for a one-off fee, priced with the same formula as placing a new one.
+- Prices derive from footprint and height: 10,000–1,000,000 for buildings, 25,000–250,000 for zones, with the full breakdown shown in the info panel.
+
+## Monthly dividends
+
+- Every in-game month, each state-owned building collects a share of its tenants' real cash and pays it to the city.
+- Defaults are 50% for landmarks and 30% for industry. Every building can be adjusted from 0% up to its cap, with pause/resume and bulk actions.
+- Companies that lose money never pay and never go into debt.
+
+## Management panel (top-left button)
+
+- Lists every state-owned building with projected, current-month and last-month dividends.
+- Per-building rate sliders, sorting and map locating.
+- Inject capital into a struggling state company with preset steps, a custom amount, or "top up until it can pay".
+
+## Budget and statistics
+
+- New "State-owned Dividends" income row in the budget panel.
+- Toggleable dividend curve under Statistics › Income, driven by a 12-month rolling buffer.
+
+## Also included
+
+- Company panel: real cash balance with red negatives, this/last month cash change, and the native "profit" relabelled as projected profit.
+- Income tax: the residential tax becomes an income tax with rewritten descriptions.
+- Ultra-high-voltage line: an 8000 MW line with its own development-tree node.
+- Dioxin treatment: a pollution-reducing incinerator upgrade.
+- XPCC city names (optional toggle): Xinjiang Production and Construction Corps divisions and cities replace the random name pool.
+- 12 languages: de, en, es, fr, it, ja, ko, pl, pt, ru, zh-Hans and zh-Hant, with English fallback.
+
+## v0.1 notes
+
+- Built for new saves. Loading a save created before this build can corrupt its state data.
+- Uses Harmony patches on budget, statistics and company UI systems, so game updates may need follow-up fixes.
+- Dividend caps, prices and conversion fees are first-pass balance values.
+
+**中文简介**
+
+把地标建筑、专有产业区与资源开采设施纳入国有经济：可直接建造国有版本，也可一键将已有建筑转为国有（收取一次性费用）。每个游戏月，国有建筑按分红率把入驻公司的真实现金上缴城市财政；地标默认 50%、产业默认 30%，可逐栋调整、批量暂停。左上角面板列出现有国有建筑及预计/本月/上月分红，支持注资、排序与地图定位；预算面板与城市统计新增国有分红收入行与曲线。
+
+v0.1 请使用新存档测试，旧存档数据不兼容。
 	</LongDescription>
 	<!--Thumbnail-->
 	<Thumbnail Value="Properties/Thumbnail.png" />
 	<!--Screenshot, can be set multiple times-->
 	<Screenshot Value="" />
 	<!--Tag, can be set multiple times-->
-	<Tag Value="" />
+	<Tag Value="Gameplay" />
+	<Tag Value="Economy" />
+	<Tag Value="Utilities" />
 	<!--Link to the forum post where the mod can be discussed-->
 	<ForumLink Value="" />
 	<!--Version of the mod-->
-	<ModVersion Value="1.0" />
+	<ModVersion Value="0.1" />
 	<!--Recommended version of the base game to use the mod-->
 	<GameVersion Value="1.0.*" />
 	<!--Dependency for the mod, can be set multiple times-->
@@ -27,7 +74,7 @@ This is a long description
 	<!--Required DLC, can be set multiple times. Supported values are "Landmark Buildings", "San Fransisco Set", "Beach Properties", "Urban Promenades", "Modern Architecture"-->
 	<RequiredDLC Value="" />
 	<!--Change log for new version. Single line or multi line. Supports minimal markdown subset-->
-	<ChangeLog Value="" />
+	<ChangeLog Value="First public release." />
 	<!--<ChangeLog>
 	</ChangeLog>-->
 	<!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "twitter", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme", "bluesky"-->

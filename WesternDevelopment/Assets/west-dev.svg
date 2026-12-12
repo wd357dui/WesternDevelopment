@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- Western Development entry icon: transmission tower glyph, white on transparent. -->
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8.3 28.9 L15.3 5.3 M23.7 28.9 L16.7 5.3" stroke-width="2.9"/>
+    <path d="M15.3 5.3 H16.7" stroke-width="2.9"/>
+    <path d="M2.6 10.2 H29.4" stroke-width="3"/>
+    <path d="M2.6 13.1 Q16 22.3 29.4 13.1" stroke-width="2.4"/>
+  </g>
+</svg>
