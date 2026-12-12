@@ -360,17 +360,22 @@ export const registerStateOwnedSection = (registry: ModuleRegistry) => {
     // Offered only for placed signature / specialised-industry buildings that are not yet
     // state-owned. The button only carries the label; the cash icon and fee sit to its right.
     // The confirmation prompt is the game's native dialog, raised from C# on trigger.
-    const ConvertSection = (props: { cost?: number }) => {
+    const ConvertSection = (props: { cost?: number; breakdown?: string }) => {
         if (!widgetsReady)
             return null;
         const cost = props.cost ?? 0;
+        const breakdown = props.breakdown ?? "";
         return (
-            <div className={styles.injectRow}>
-                <button type="button" className={styles.toolButton}
-                    title="把这座建筑转为国有，公司利润按分红率上缴城市（单向，不可转回）"
-                    onClick={() => convertSelectedToStateOwned()}>转为国有</button>
-                <Icon src={kMoneyIcon} className={styles.buttonIcon} />
-                <NativeMoneyValue value={cost} unit="money" />
+            <div className={styles.convertBlock}>
+                <div className={styles.injectRow}>
+                    <button type="button" className={styles.toolButton}
+                        title="把这座建筑转为国有，公司利润按分红率上缴城市（单向，不可转回）"
+                        onClick={() => convertSelectedToStateOwned()}>转为国有</button>
+                    <Icon src={kMoneyIcon} className={styles.buttonIcon} />
+                    <NativeMoneyValue value={cost} unit="money" />
+                </div>
+                {/* Price derivation from C# (footprint × unit price, capacity, original cost). */}
+                {breakdown ? <div className={styles.convertNote}>定价：{breakdown}</div> : null}
             </div>
         );
     };

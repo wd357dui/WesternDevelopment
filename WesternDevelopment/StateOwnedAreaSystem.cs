@@ -19,7 +19,12 @@ namespace WesternDevelopment
 	{
 		public const string PrefabSuffix = " StateOwned";
 
-		private const uint ConstructionCost = StateOwnedBuildingSystem.ConstructionCost;
+		/// <summary>Price of the state-owned variant of <paramref name="prefab"/>.</summary>
+		private StateOwnedPricing.Quote QuoteFor(PrefabBase prefab)
+		{
+			var prefabEntity = m_PrefabSystem.TryGetEntity(prefab, out var entity) ? entity : Entity.Null;
+			return StateOwnedPricing.ForPrefab(EntityManager, m_PrefabSystem, prefabEntity);
+		}
 
 		private PrefabSystem m_PrefabSystem;
 		private EntityQuery m_PrefabQuery;
@@ -202,7 +207,10 @@ namespace WesternDevelopment
 					areaClone.asset = null;
 					areaClone.Remove<ObsoleteIdentifiers>();
 					areaClone.AddOrGetComponent<StateOwnedArea>();
-					areaClone.AddOrGetComponent<PlaceableObject>().m_ConstructionCost = ConstructionCost;
+					var areaQuote = QuoteFor(area);
+					areaClone.AddOrGetComponent<PlaceableObject>().m_ConstructionCost = (uint)areaQuote.Cost;
+					Mod.LogSummary(
+						$"Pricing area '{area.name}' -> {areaQuote.Cost:N0} [{areaQuote.Breakdown}]");
 					FixIcon(area, areaClone);
 
 					if (!m_PrefabSystem.AddPrefab(areaClone))
@@ -402,7 +410,8 @@ namespace WesternDevelopment
 					{
 						// The toolbar entry is a tool placeholder, not an income-producing
 						// building; marking it would add a tenantless row to the management list.
-						existingEntry.AddOrGetComponent<PlaceableObject>().m_ConstructionCost = ConstructionCost;
+						existingEntry.AddOrGetComponent<PlaceableObject>().m_ConstructionCost =
+							(uint)QuoteFor(prefab).Cost;
 						RewirePlaceholderZone(existingEntry, prefab, zoneClones);
 						continue;
 					}
@@ -418,7 +427,8 @@ namespace WesternDevelopment
 
 					entryClone.asset = null;
 					entryClone.Remove<ObsoleteIdentifiers>();
-					entryClone.AddOrGetComponent<PlaceableObject>().m_ConstructionCost = ConstructionCost;
+					entryClone.AddOrGetComponent<PlaceableObject>().m_ConstructionCost =
+						(uint)QuoteFor(prefab).Cost;
 					RewirePlaceholderZone(entryClone, prefab, zoneClones);
 					FixIcon(prefab, entryClone);
 

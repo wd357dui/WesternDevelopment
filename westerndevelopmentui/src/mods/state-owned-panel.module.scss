@@ -204,6 +204,21 @@
     padding: 4rem 10rem 6rem 10rem;
 }
 
+/* Convert row plus the derivation of the price underneath it. */
+.convertBlock {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.convertNote {
+    padding: 0 10rem 6rem 10rem;
+    color: var(--normalTextColor);
+    font-size: var(--fontSizeXS);
+    line-height: 1.3;
+    opacity: 0.65;
+}
+
 .detailRow {
     display: flex;
     align-items: center;

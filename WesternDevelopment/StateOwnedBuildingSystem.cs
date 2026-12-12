@@ -18,8 +18,16 @@ namespace WesternDevelopment
 	{
 		public const string PrefabSuffix = " StateOwned";
 
-		/// <summary>Build cost of a state-owned variant. Exact balance is still to be decided.</summary>
-		public const uint ConstructionCost = 50000u;
+		/// <summary>
+		/// Price of the state-owned variant of <paramref name="prefab"/>. See
+		/// <see cref="StateOwnedPricing"/> for how the footprint and production space are turned
+		/// into money.
+		/// </summary>
+		private StateOwnedPricing.Quote QuoteFor(PrefabBase prefab)
+		{
+			var prefabEntity = m_PrefabSystem.TryGetEntity(prefab, out var entity) ? entity : Entity.Null;
+			return StateOwnedPricing.ForPrefab(EntityManager, m_PrefabSystem, prefabEntity);
+		}
 
 		private PrefabSystem m_PrefabSystem;
 		private EntityQuery m_PrefabQuery;
@@ -74,6 +82,10 @@ namespace WesternDevelopment
 			var extractors = 0;
 			var extractorNotBuilding = 0;
 			var extractorWithoutUi = 0;
+			var minCost = int.MaxValue;
+			var maxCost = 0;
+			var withOriginalCost = 0;
+			var priced = new List<(string Name, int Cost, string Breakdown)>();
 			try
 			{
 				for (var i = 0; i < entities.Length; i++)
@@ -130,8 +142,22 @@ namespace WesternDevelopment
 
 					clone.AddOrGetComponent<StateOwnedBuilding>();
 
+					// Priced from the source asset (footprint, production space, original cost).
+					var quote = QuoteFor(prefab);
+					minCost = Math.Min(minCost, quote.Cost);
+					maxCost = Math.Max(maxCost, quote.Cost);
+					priced.Add((prefab.name, quote.Cost, quote.Breakdown));
+					if (quote.OriginalCostTerm > 0)
+					{
+						withOriginalCost++;
+						Mod.LogSummary($"Pricing '{prefab.name}' -> {quote.Cost:N0} [{quote.Breakdown}]");
+					}
+					else if (Mod.LogLevel >= ModLogLevel.Verbose)
+					{
+						Mod.LogVerbose($"Pricing '{prefab.name}' -> {quote.Cost:N0} [{quote.Breakdown}]");
+					}
 					var placeable = clone.AddOrGetComponent<PlaceableObject>();
-					placeable.m_ConstructionCost = ConstructionCost;
+					placeable.m_ConstructionCost = (uint)quote.Cost;
 
 					// Building thumbnails are rendered per prefab, so a clone has none.
 					// Reuse the source prefab's thumbnail URL (with the same query the native
@@ -162,10 +188,42 @@ namespace WesternDevelopment
 			if (created > 0)
 			{
 				Mod.LogSummary($"Created {created} state-owned building variant(s)");
+				Mod.LogSummary(
+					$"State-owned building pricing: {minCost:N0} – {maxCost:N0}, " +
+					$"originalCostTerm={withOriginalCost}/{created} " +
+					$"(set log level to Verbose for the full per-building breakdown)");
+				LogPriceExtremes(priced);
 				GameManager.instance.localizationManager.ReloadActiveLocale();
 			}
 
 			return true;
+		}
+
+		/// <summary>Logs the cheapest and most expensive variants so the bands can be sanity checked.</summary>
+		private static void LogPriceExtremes(List<(string Name, int Cost, string Breakdown)> priced)
+		{
+			if (priced == null || priced.Count == 0)
+				return;
+
+			priced.Sort((a, b) => a.Cost.CompareTo(b.Cost));
+			var wanted = Math.Min(3, priced.Count);
+
+			var text = new System.Text.StringBuilder();
+			for (var i = 0; i < wanted; i++)
+				Append(text, priced[i]);
+			Mod.LogSummary($"Pricing cheapest: {text}");
+
+			text.Length = 0;
+			for (var i = priced.Count - wanted; i < priced.Count; i++)
+				Append(text, priced[i]);
+			Mod.LogSummary($"Pricing priciest: {text}");
+		}
+
+		private static void Append(System.Text.StringBuilder text, (string Name, int Cost, string Breakdown) entry)
+		{
+			if (text.Length > 0)
+				text.Append(" | ");
+			text.Append($"{entry.Name} {entry.Cost:N0} [{entry.Breakdown}]");
 		}
 
 		private bool PrefabExists(string name)

@@ -18,7 +18,8 @@ namespace WesternDevelopment
 	/// Info-panel section offering to convert a placed signature / specialised-industry
 	/// building into a state-owned one. The building keeps its entity and prefab; conversion
 	/// adds the <see cref="StateOwnedBuildingData"/> marker and creates the payout state at the
-	/// category default rate. The player pays a fixed fee from the city treasury. Conversion is
+	/// category default rate. The player pays a one-off fee derived from the asset itself
+	/// (see <see cref="StateOwnedPricing"/>), charged from the city treasury. Conversion is
 	/// one-way: there is no reverse action.
 	///
 	/// Rendered by the UI mod's React component registered under this type's full name.
@@ -26,6 +27,8 @@ namespace WesternDevelopment
 	public partial class ConvertToStateOwnedSection : InfoSectionBase
 	{
 		private CitySystem m_CitySystem;
+		private StateOwnedPricing.Quote m_Quote;
+		private Entity m_QuoteEntity = Entity.Null;
 
 		protected override string group => "ConvertToStateOwnedSection";
 
@@ -42,7 +45,21 @@ namespace WesternDevelopment
 		{
 			// Visible only while the building is convertible. Once it is state-owned the
 			// section disappears (state-owned buildings get the dividend section instead).
-			visible = CanConvert();
+			var convertible = CanConvert();
+			visible = convertible;
+			if (!convertible)
+			{
+				m_Quote = default;
+				m_QuoteEntity = Entity.Null;
+				return;
+			}
+
+			// Price only when the selection changes; the quote builds a breakdown string.
+			if (m_QuoteEntity != selectedEntity)
+			{
+				m_QuoteEntity = selectedEntity;
+				m_Quote = StateOwnedPricing.ForBuilding(EntityManager, m_PrefabSystem, selectedEntity);
+			}
 		}
 
 		protected override void Reset()
@@ -59,13 +76,13 @@ namespace WesternDevelopment
 				EntityManager, m_PrefabSystem, selectedEntity);
 		}
 
-		/// <summary>Fee charged for the one-way conversion, in city money.</summary>
-		public static int ConversionCost => (int)StateOwnedBuildingSystem.ConstructionCost;
-
 		public override void OnWriteProperties(IJsonWriter writer)
 		{
 			writer.PropertyName("cost");
-			writer.Write(ConversionCost);
+			writer.Write(m_Quote.Cost);
+			// Same terms as the price, spelled out, so the fee is not a magic number.
+			writer.PropertyName("breakdown");
+			writer.Write(m_Quote.Breakdown ?? string.Empty);
 		}
 
 		/// <summary>
@@ -100,7 +117,7 @@ namespace WesternDevelopment
 			// centred and styled by the game. Callback fires on the main thread; re-validate
 			// the captured entity and funds in case the selection or treasury changed meanwhile.
 			// Build the message as a plain value with the currency symbol already baked in.
-			var costText = FormatMoney(ConversionCost);
+			var costText = FormatMoney(m_Quote.Cost);
 			var localeId = GameManager.instance.localizationManager.activeLocaleId;
 			var message = localeId switch
 			{
@@ -129,10 +146,16 @@ namespace WesternDevelopment
 			if (city == Entity.Null || !EntityManager.HasComponent<PlayerMoney>(city))
 				return;
 
-			var playerMoney = EntityManager.GetComponentData<PlayerMoney>(city);
-			if (playerMoney.money < ConversionCost)
+			// Re-price the captured entity: the selection may have changed while the dialog
+			// was open, and the fee must match the building actually being converted.
+			var quote = StateOwnedPricing.ForBuilding(EntityManager, m_PrefabSystem, entity);
+			if (quote.Cost <= 0)
 				return;
-			playerMoney.Subtract(ConversionCost);
+
+			var playerMoney = EntityManager.GetComponentData<PlayerMoney>(city);
+			if (playerMoney.money < quote.Cost)
+				return;
+			playerMoney.Subtract(quote.Cost);
 			EntityManager.SetComponentData(city, playerMoney);
 
 			EntityManager.AddComponentData(entity, new StateOwnedBuildingData());
@@ -142,7 +165,8 @@ namespace WesternDevelopment
 			// state-owned dividend section takes its place immediately.
 			m_InfoUISystem.SetDirty();
 
-			Mod.LogSummary($"Building {entity.Index} converted to state-owned for {ConversionCost}");
+			Mod.LogSummary(
+				$"Building {entity.Index} converted to state-owned for {quote.Cost:N0} [{quote.Breakdown}]");
 		}
 
 		[Preserve]
