@@ -14,6 +14,7 @@ import {
 } from "react";
 import { Icon } from "cs2/ui";
 import { LocalizedNumber, signStyle } from "mods/native-ui";
+import { Translate, useT } from "mods/l10n";
 import styles from "mods/state-owned-panel.module.scss";
 
 // Native green money icon used elsewhere in the economy UI (pre-colored, no tint needed).
@@ -82,6 +83,7 @@ const CapitalInjectionPanel = ({
     InfoSectionFoldout: ComponentType<any>;
     InfoRow: ComponentType<any>;
 }) => {
+    const t = useT();
     const topUp = useValue(selectedCompanyTopUp$);
     const [amount, setAmount] = useState("100");
 
@@ -102,8 +104,7 @@ const CapitalInjectionPanel = ({
             injectCapital(value);
     };
 
-    const tooltip =
-        "从城市财政注资给该公司，补足现金后立即恢复分红能力。金额自由输入；加减按钮按住 Ctrl ×1000 / Shift ×10000 / Ctrl+Shift ×100000。「补足至可分红」自动填入准备金加 1000 的缓冲额，可再修改。";
+    const tooltip = t("UI[InjectTooltip]");
 
     return (
         <InfoSectionFoldout
@@ -113,28 +114,28 @@ const CapitalInjectionPanel = ({
                 <InfoRow
                     uppercase
                     icon={kMoneyIcon}
-                    left="注资"
-                    right="从城市财政补充公司现金"
+                    left={t("UI[InjectTitle]")}
+                    right={t("UI[InjectSubtitle]")}
                 />
             }
         >
             <div className={styles.injectRow}>
                 <button type="button" className={styles.toolButton}
-                    title="减少 100（Ctrl ×1000 / Shift ×10000 / Ctrl+Shift ×100000）"
+                    title={t("UI[InjectMinus]")}
                     onClick={(e) => nudge(-1, e)}>−</button>
                 <input type="number" min={0} step={1} value={amount}
                     className={styles.injectInput}
                     onChange={(e) => setAmount(e.target.value)} />
                 <button type="button" className={styles.toolButton}
-                    title="增加 100（Ctrl ×1000 / Shift ×10000 / Ctrl+Shift ×100000）"
+                    title={t("UI[InjectPlus]")}
                     onClick={(e) => nudge(1, e)}>+</button>
                 <button type="button" className={styles.toolButton}
-                    title={`补足到准备金 + 1000（建议 ${topUp}）`}
-                    onClick={() => setAmount(String(topUp))}>补足至可分红</button>
+                    title={t("UI[InjectTopUpTip]", { TOPUP: topUp })}
+                    onClick={() => setAmount(String(topUp))}>{t("UI[InjectTopUp]")}</button>
                 <button type="button" className={styles.toolButton}
-                    title="确认注资"
+                    title={t("UI[InjectApplyTip]")}
                     disabled={!(Number(amount) > 0)}
-                    onClick={doInject}>注资</button>
+                    onClick={doInject}>{t("UI[InjectApply]")}</button>
             </div>
         </InfoSectionFoldout>
     );
@@ -162,10 +163,11 @@ const transformCompanySection = (
     InfoRow: ComponentType<any>,
     InfoSectionFoldout: ComponentType<any>,
     showInjection: boolean,
+    t: Translate,
 ): ReactNode => {
     if (Array.isArray(node))
         return node.map((child) =>
-            transformCompanySection(child, sectionProps, thisMonthProfit, lastMonthProfit, InfoRow, InfoSectionFoldout, showInjection));
+            transformCompanySection(child, sectionProps, thisMonthProfit, lastMonthProfit, InfoRow, InfoSectionFoldout, showInjection, t));
     if (!isValidElement(node))
         return node;
 
@@ -177,8 +179,8 @@ const transformCompanySection = (
     if (props?.uppercase && !props.subRow && typeof profit === "number" &&
         isValidElement(props.right) && containsMoneyValue(props.right, profit, "moneyPerMonth")) {
         const profitRow = cloneElement(node as ReactElement<any>, {
-            left: "预计盈利",
-            tooltip: "按当前产能、效率和市场价格估算的每月利润",
+            left: t("UI[NativeProfit]"),
+            tooltip: t("UI[NativeProfitTip]"),
         });
         return (
             <>
@@ -187,17 +189,17 @@ const transformCompanySection = (
                     key="wd-this-month-profit"
                     subRow
                     disableFocus
-                    left="本月现金流水"
+                    left={t("UI[CashFlowThisMonth]")}
                     right={<NativeMoneyValue value={thisMonthProfit} unit="money" signed />}
-                    tooltip="本月至今的经营性现金流水（已加回国有分红、剔除玩家注资；不含库存按市价重估）。公司入驻前不计入。"
+                    tooltip={t("UI[CashFlowThisMonthTip]")}
                 />
                 <InfoRow
                     key="wd-last-month-profit"
                     subRow
                     disableFocus
-                    left="上月现金流水"
+                    left={t("UI[CashFlowLastMonth]")}
                     right={<NativeMoneyValue value={lastMonthProfit} unit="money" signed />}
-                    tooltip="上月公司的经营性现金流水（已加回国有分红、剔除玩家注资）。入驻首月无上月数据。"
+                    tooltip={t("UI[CashFlowLastMonthTip]")}
                 />
             </>
         );
@@ -235,7 +237,7 @@ const transformCompanySection = (
             node as ReactElement<any>,
             undefined,
             Children.map(props.children, (child) =>
-                transformCompanySection(child, sectionProps, thisMonthProfit, lastMonthProfit, InfoRow, InfoSectionFoldout, showInjection)),
+                transformCompanySection(child, sectionProps, thisMonthProfit, lastMonthProfit, InfoRow, InfoSectionFoldout, showInjection, t)),
         );
     }
 
@@ -278,6 +280,7 @@ export const registerStateOwnedSection = (registry: ModuleRegistry) => {
         console.error("[WesternDevelopmentUI] native selected-info widgets unavailable; section renders empty");
 
     const StateOwnedSection = (props: SectionProps) => {
+        const t = useT();
         const rate = useValue(selectedRate$);
         const maxRate = useValue(selectedMaxRate$);
 
@@ -316,13 +319,13 @@ export const registerStateOwnedSection = (registry: ModuleRegistry) => {
         return (
             <InfoSectionFoldout
                 initialExpanded={true}
-                tooltip="国有建筑每月按分红率将公司利润上缴城市。"
+                tooltip={t("UI[SectionTooltip]")}
                 header={
                     <InfoRow
                         uppercase
                         icon={kMoneyIcon}
-                        left="国有分红"
-                        right={`${rate}% / 上限 ${ceiling}%`}
+                        left={t("UI[SectionTitle]")}
+                        right={t("UI[SectionHeader]", { RATE: rate, LIMIT: ceiling })}
                     />
                 }
             >
@@ -339,19 +342,19 @@ export const registerStateOwnedSection = (registry: ModuleRegistry) => {
                     />
                 </div>
                 <InfoRow
-                    left="预计分红"
+                    left={t("UI[Expected]")}
                     right={<NativeMoneyValue value={expectedMonthlyDividend} unit="moneyPerMonth" />}
-                    tooltip="该建筑本月预计上缴的分红。金额会随公司经营状况变化。"
+                    tooltip={t("UI[SectionExpectedTip]")}
                 />
                 <InfoRow
-                    left="本月实际分红"
+                    left={t("UI[PaidThisMonth]")}
                     right={<NativeMoneyValue value={props.paidThisMonth ?? 0} unit="money" signed />}
-                    tooltip="本月从该建筑实际收到的分红。"
+                    tooltip={t("UI[SectionPaidTip]")}
                 />
                 <InfoRow
-                    left="上月实际分红"
+                    left={t("UI[LastMonthPaid]")}
                     right={<NativeMoneyValue value={props.lastMonthPaid ?? 0} unit="money" signed />}
-                    tooltip="上月从该建筑实际收到的分红。"
+                    tooltip={t("UI[SectionPaidLastTip]")}
                 />
             </InfoSectionFoldout>
         );
@@ -361,6 +364,7 @@ export const registerStateOwnedSection = (registry: ModuleRegistry) => {
     // state-owned. The button only carries the label; the cash icon and fee sit to its right.
     // The confirmation prompt is the game's native dialog, raised from C# on trigger.
     const ConvertSection = (props: { cost?: number; breakdown?: string }) => {
+        const t = useT();
         if (!widgetsReady)
             return null;
         const cost = props.cost ?? 0;
@@ -369,13 +373,15 @@ export const registerStateOwnedSection = (registry: ModuleRegistry) => {
             <div className={styles.convertBlock}>
                 <div className={styles.injectRow}>
                     <button type="button" className={styles.toolButton}
-                        title="把这座建筑转为国有，公司利润按分红率上缴城市（单向，不可转回）"
-                        onClick={() => convertSelectedToStateOwned()}>转为国有</button>
+                        title={t("UI[ConvertTip]")}
+                        onClick={() => convertSelectedToStateOwned()}>{t("UI[Convert]")}</button>
                     <Icon src={kMoneyIcon} className={styles.buttonIcon} />
                     <NativeMoneyValue value={cost} unit="money" />
                 </div>
                 {/* Price derivation from C# (footprint × unit price, capacity, original cost). */}
-                {breakdown ? <div className={styles.convertNote}>定价：{breakdown}</div> : null}
+                {breakdown ? (
+                    <div className={styles.convertNote}>{t("UI[PriceNote]", { BREAKDOWN: breakdown })}</div>
+                ) : null}
             </div>
         );
     };
@@ -392,6 +398,7 @@ export const registerStateOwnedSection = (registry: ModuleRegistry) => {
     if (typeof nativeCompanySection === "function" && !(nativeCompanySection as any)[marker]) {
         let reportedMismatch = false;
         const ColoredCompanySection = (props: any) => {
+            const t = useT();
             const thisMonthProfit = useValue(selectedCompanyThisMonthProfit$);
             const lastMonthProfit = useValue(selectedCompanyLastMonthProfit$);
             const showInjection = useValue(selectedIsStateOwned$);
@@ -415,6 +422,7 @@ export const registerStateOwnedSection = (registry: ModuleRegistry) => {
                 InfoRow,
                 InfoSectionFoldout,
                 showInjection,
+                t,
             );
             // If neither injection point matched, the native tree changed shape. Warn once
             // so the incompatibility is visible rather than silently losing the rows/color.

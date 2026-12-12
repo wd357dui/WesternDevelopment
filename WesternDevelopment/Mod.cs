@@ -65,14 +65,13 @@ namespace WesternDevelopment
 			m_Setting.RegisterInOptionsUI();
 
 			var localizationManager = GameManager.instance.localizationManager;
-			localizationManager.AddSource("en-US", new SettingLocaleEN(m_Setting));
-			localizationManager.AddSource("zh-HANS", new SettingLocaleZH(m_Setting));
-			localizationManager.AddSource("zh-HANT", new SettingLocaleZHT(m_Setting));
 
-			// Feature strings and the optional city-name pool are provided for every
-			// supported locale; the pool itself is only emitted while the setting is on.
+			// Every supported locale gets the full set: mod UI strings, settings labels,
+			// feature strings and the optional city-name pool (emitted only while enabled).
 			foreach (var localeId in ModLocalization.Locales)
 			{
+				localizationManager.AddSource(localeId, new SettingLocale(m_Setting, localeId));
+				localizationManager.AddSource(localeId, new UiLocale(localeId));
 				localizationManager.AddSource(localeId, new UpgradeLocale(localeId));
 				localizationManager.AddSource(localeId, new IncomeTaxLocale(localeId));
 				localizationManager.AddSource(localeId, new UltraHighVoltageLocale(localeId));
@@ -132,6 +131,18 @@ namespace WesternDevelopment
 				log.Error(exception, "Failed to register StateOwnedUISystem");
 			}
 			updateSystem.UpdateAfter<UltraHighVoltageCostSystem, NetCompositionSystem>(SystemUpdatePhase.Modification4);
+
+			// The clone names only exist after the building/area systems ran their OnCreate, so
+			// the locale has to be rebuilt once more for Assets.NAME / DESCRIPTION to resolve.
+			try
+			{
+				updateSystem.UpdateAt<LocalizationRefreshSystem>(SystemUpdatePhase.ModificationEnd);
+				LogSummary("LocalizationRefreshSystem registered");
+			}
+			catch (Exception exception)
+			{
+				log.Error(exception, "Failed to register LocalizationRefreshSystem");
+			}
 
 			AssetDatabase.global.LoadSettings(nameof(WesternDevelopment), m_Setting, new Setting(this));
 

@@ -118,13 +118,8 @@ namespace WesternDevelopment
 			// the captured entity and funds in case the selection or treasury changed meanwhile.
 			// Build the message as a plain value with the currency symbol already baked in.
 			var costText = FormatMoney(m_Quote.Cost);
-			var localeId = GameManager.instance.localizationManager.activeLocaleId;
-			var message = localeId switch
-			{
-				"zh-HANS" => $"支付 {costText} 把这座建筑转为国有？此后公司利润按分红率上缴城市。转换是单向的，无法转回。",
-				"zh-HANT" => $"支付 {costText} 把這座建築轉為國有？此後公司利潤按分紅率上繳城市。轉換是單向的，無法轉回。",
-				_ => $"Pay {costText} to convert this building to state-owned? Company profits will then be paid to the city at the dividend rate. This is one-way and cannot be undone.",
-			};
+			var message = ModLocalization.T("WesternDevelopment.UI[ConvertDialogMessage]",
+				("COST", costText));
 			var dialog = new ConfirmationDialog(
 				LocalizedString.Id("WesternDevelopment.CONVERT_CONFIRM[TITLE]"),
 				LocalizedString.Value(message),

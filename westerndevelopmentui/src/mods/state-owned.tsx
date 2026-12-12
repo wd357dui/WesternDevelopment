@@ -10,6 +10,7 @@ import {
     intTransformer,
     signStyle,
 } from "mods/native-ui";
+import { useT } from "mods/l10n";
 
 // Values are exposed by StateOwnedUISystem (C#) under the "StateOwned" group.
 const cash$ = bindValue<number>("StateOwned", "cash", 0);
@@ -110,6 +111,7 @@ const sortRows = (rows: BuildingRow[], key: SortKey) => {
  * the pointer without waiting for the C# round trip; commits when the integer changes.
  */
 const BuildingRateControl = ({ row }: { row: BuildingRow }) => {
+    const t = useT();
     const ceiling = Math.max(0, Math.min(100, row.ceiling));
     const rate = Math.max(0, Math.min(row.rate, ceiling));
 
@@ -137,11 +139,11 @@ const BuildingRateControl = ({ row }: { row: BuildingRow }) => {
     if (!SliderComponent || !intTransformer)
         return null;
     if (ceiling <= 0)
-        return <div className={styles.detailNote}>该建筑的分红率上限为 0。</div>;
+        return <div className={styles.detailNote}>{t("UI[RateCeilingZero]")}</div>;
 
     return (
         <div className={styles.sliderWrap}>
-            <div className={styles.sliderLabel}>{`分红率 · 上限 ${ceiling}%`}</div>
+            <div className={styles.sliderLabel}>{t("UI[RateCeiling]", { LIMIT: ceiling })}</div>
             <SliderComponent
                 value={localRate}
                 start={0}
@@ -169,6 +171,7 @@ const BuildingRowView = ({
     onLocate: () => void;
     onSetRate: (rate: number) => void;
 }) => {
+    const t = useT();
     const active = row.rate > 0;
     const ceiling = Math.max(0, Math.min(100, row.ceiling));
 
@@ -183,18 +186,18 @@ const BuildingRowView = ({
                 <div className={styles.rowTop}>
                     <span className={styles.rowName}>{row.name}</span>
                     <span className={active ? styles.rateActive : styles.ratePaused}>
-                        {active ? `${row.rate}%` : "已停止分红"}
+                        {active ? `${row.rate}%` : t("UI[Stopped]")}
                     </span>
                 </div>
                 <div className={styles.rowBottom}>
                     <span className={styles.metric}>
-                        预计 <MoneyValue value={row.expected} unit="moneyPerMonth" signed={false} />
+                        {t("UI[ShortExpected]")} <MoneyValue value={row.expected} unit="moneyPerMonth" signed={false} />
                     </span>
                     <span className={styles.metric}>
-                        本月 <MoneyValue value={row.paidThisMonth} unit="money" />
+                        {t("UI[ShortThisMonth]")} <MoneyValue value={row.paidThisMonth} unit="money" />
                     </span>
                     <span className={styles.metric}>
-                        上月 <MoneyValue value={row.lastMonthPaid} unit="money" />
+                        {t("UI[ShortLastMonth]")} <MoneyValue value={row.lastMonthPaid} unit="money" />
                     </span>
                 </div>
             </Button>
@@ -204,32 +207,32 @@ const BuildingRowView = ({
                     {row.companyCount > 0 ? (
                         <>
                             <div className={styles.detailRow}>
-                                <span className={styles.detailLabel}>预计盈利</span>
+                                <span className={styles.detailLabel}>{t("UI[Profit]")}</span>
                                 <MoneyValue value={row.companyProfit} unit="moneyPerMonth" />
                             </div>
                             <div className={styles.detailRow}>
-                                <span className={styles.detailLabel}>现金余额</span>
+                                <span className={styles.detailLabel}>{t("UI[CashBalance]")}</span>
                                 <BalanceValue value={row.companyCash} />
                             </div>
                         </>
                     ) : (
-                        <div className={styles.detailNote}>暂无入驻公司。</div>
+                        <div className={styles.detailNote}>{t("UI[NoTenant]")}</div>
                     )}
                     <div className={styles.detailRow}>
-                        <span className={styles.detailLabel}>本月实际分红</span>
+                        <span className={styles.detailLabel}>{t("UI[PaidThisMonth]")}</span>
                         <MoneyValue value={row.paidThisMonth} unit="money" />
                     </div>
                     <div className={styles.detailRow}>
-                        <span className={styles.detailLabel}>上月实际分红</span>
+                        <span className={styles.detailLabel}>{t("UI[LastMonthPaid]")}</span>
                         <MoneyValue value={row.lastMonthPaid} unit="money" />
                     </div>
                     <div className={styles.detailActions}>
-                        <Button theme={kToolButtonTheme} onSelect={onLocate}>在地图上查看</Button>
+                        <Button theme={kToolButtonTheme} onSelect={onLocate}>{t("UI[Locate]")}</Button>
                         <Button
                             theme={kToolButtonTheme}
                             onSelect={() => onSetRate(active ? 0 : ceiling)}
                         >
-                            {active ? "停止分红" : "恢复分红"}
+                            {active ? t("UI[Stop]") : t("UI[Resume]")}
                         </Button>
                     </div>
                 </div>
@@ -243,6 +246,7 @@ const BuildingRowView = ({
  * subscribed (and its rows only collected) when the player is actually looking at it.
  */
 const StateOwnedBuildingList = () => {
+    const t = useT();
     const rows = useValue(buildingRows$);
     const [sortKey, setSortKey] = useState<SortKey>("name");
     // Several rows can stay expanded at once; fold state is per building key.
@@ -303,25 +307,25 @@ const StateOwnedBuildingList = () => {
                         selected={sortKey === "name"}
                         onSelect={() => setSortKey("name")}
                     >
-                        名称
+                        {t("UI[SortName]")}
                     </Button>
                     <Button
                         theme={kToolButtonTheme}
                         selected={sortKey === "expected"}
                         onSelect={() => setSortKey("expected")}
                     >
-                        预计分红
+                        {t("UI[SortExpected]")}
                     </Button>
                 </div>
                 <div className={styles.toolGroup}>
-                    <Button theme={kToolButtonTheme} onSelect={() => setAllBuildingRates(1)}>最大分红</Button>
-                    <Button theme={kToolButtonTheme} onSelect={() => setAllBuildingRates(0)}>停止分红</Button>
+                    <Button theme={kToolButtonTheme} onSelect={() => setAllBuildingRates(1)}>{t("UI[BatchMax]")}</Button>
+                    <Button theme={kToolButtonTheme} onSelect={() => setAllBuildingRates(0)}>{t("UI[BatchStop]")}</Button>
                 </div>
             </div>
             <Scrollable vertical className={styles.listScroll}>
                 {orderedRows.length === 0 ? (
                     <div className={styles.empty}>
-                        还没有国有建筑。建造国有地标建筑或专业化产业建筑后会显示在这里。
+                        {t("UI[EmptyList]")}
                     </div>
                 ) : orderedRows.map((row) => {
                     const key = rowKey(row);
@@ -347,6 +351,7 @@ const StateOwnedBuildingList = () => {
  * same position and enter/exit scale-fade as the vanilla info panel.
  */
 export const StateOwnedPanel = () => {
+    const t = useT();
     const [open, setOpen] = useState(false);
     const [closing, setClosing] = useState(false);
     // The native building panel stops just above the always-present bottom-left
@@ -459,13 +464,13 @@ export const StateOwnedPanel = () => {
         <>
             {RichTooltip ? (
                 <RichTooltip
-                    title="西部大开发"
-                    description="查看国有建筑的分红率、实际分红与本月预计分红。"
+                    title={t("UI[PanelTitle]")}
+                    description={t("UI[PanelTooltip]")}
                 >
                     {entryButton}
                 </RichTooltip>
             ) : (
-                <Tooltip tooltip="西部大开发" direction="down" alignment="start">
+                <Tooltip tooltip={t("UI[PanelTitle]")} direction="down" alignment="start">
                     {entryButton}
                 </Tooltip>
             )}
@@ -477,32 +482,32 @@ export const StateOwnedPanel = () => {
                     >
                         <Panel
                             focusKey="WesternDevelopment.MainPanel"
-                            header="西部大开发"
+                            header={t("UI[PanelTitle]")}
                             onClose={closePanel}
                             className={styles.panel}
                             contentClassName={styles.panelContent}
                         >
                             <PanelSection>
-                                <PanelSectionRow left="城市现金" right={formatMoney(cash)} />
+                                <PanelSectionRow left={t("UI[Cash]")} right={formatMoney(cash)} />
                                 <PanelSectionRow
-                                    left="预计分红"
+                                    left={t("UI[Expected]")}
                                     right={<MoneyValue value={expectedDividend} unit="moneyPerMonth" signed={false} />}
-                                    tooltip="国有建筑本月预计上缴城市的分红。金额会随公司经营状况变化。"
+                                    tooltip={t("UI[ExpectedTip]")}
                                 />
                                 <PanelSectionRow
-                                    left="本月实际分红"
+                                    left={t("UI[PaidThisMonth]")}
                                     right={<MoneyValue value={paidThisMonth} />}
-                                    tooltip="本月国有建筑实际缴纳的分红。"
+                                    tooltip={t("UI[PaidThisMonthTip]")}
                                 />
                                 <PanelSectionRow
-                                    left="上月实际分红"
+                                    left={t("UI[LastMonthPaid]")}
                                     right={<MoneyValue value={lastMonthPaid} />}
-                                    tooltip="上月国有建筑实际缴纳的分红。"
+                                    tooltip={t("UI[LastMonthPaidTip]")}
                                 />
                                 <PanelSectionRow
-                                    left="国有建筑"
+                                    left={t("UI[Buildings]")}
                                     right={String(buildings)}
-                                    tooltip="当前纳入国有化分红的建筑数量。"
+                                    tooltip={t("UI[BuildingsTip]")}
                                 />
                             </PanelSection>
                             <StateOwnedBuildingList />

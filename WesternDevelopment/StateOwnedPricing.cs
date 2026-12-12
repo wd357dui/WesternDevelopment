@@ -103,7 +103,8 @@ namespace WesternDevelopment
 		{
 			if (prefabEntity == Entity.Null ||
 			    !prefabSystem.TryGetPrefab<PrefabBase>(prefabEntity, out var prefab) || prefab == null)
-				return new Quote((int)Scale(FallbackCost), "未识别的资产，按基准价收取");
+				return new Quote((int)Scale(FallbackCost),
+					ModLocalization.T("WesternDevelopment.PRICE[Fallback]"));
 
 			if (prefab is AreaPrefab)
 				return ForArea(prefab, prefabEntity);
@@ -116,7 +117,8 @@ namespace WesternDevelopment
 			EntityManager entityManager, PrefabSystem prefabSystem, Entity building)
 		{
 			if (!entityManager.HasComponent<PrefabRef>(building))
-				return new Quote((int)Scale(FallbackCost), "未识别的资产，按基准价收取");
+				return new Quote((int)Scale(FallbackCost),
+					ModLocalization.T("WesternDevelopment.PRICE[Fallback]"));
 			return ForPrefab(entityManager, prefabSystem,
 				entityManager.GetComponentData<PrefabRef>(building).m_Prefab);
 		}
@@ -145,17 +147,25 @@ namespace WesternDevelopment
 			var cost = Clamp(RoundToThousand(raw), MinBuildingCost, MaxBuildingCost);
 
 			var breakdown = isSignature
-				? $"占地 {space} 格 × {baseRate:N0}（地标，高 {height:0} 米）"
-				: $"占地 {space} 格 × {baseRate:N0}（产能系数 {multiplier:0.##}，高 {height:0} 米）";
+				? ModLocalization.T("WesternDevelopment.PRICE[Signature]",
+					("CELLS", space), ("RATE", baseRate.ToString("N0")), ("HEIGHT", height.ToString("0")))
+				: ModLocalization.T("WesternDevelopment.PRICE[Industry]",
+					("CELLS", space), ("RATE", baseRate.ToString("N0")),
+					("MULT", multiplier.ToString("0.##")), ("HEIGHT", height.ToString("0")));
 			if (extraFloors > 0f)
-				breakdown += $" + 超高 {extraFloors:0.#} 层 × {extraRate:N0}/格";
+				breakdown += ModLocalization.T("WesternDevelopment.PRICE[ExtraFloors]",
+					("FLOORS", extraFloors.ToString("0.#")), ("RATE", extraRate.ToString("N0")));
 			if (originalCost > 0)
-				breakdown += $" + 原版造价 {originalCost:N0} × {OriginalCostPercent}%";
-			breakdown += $" × {PriceScale:0.##}";
+				breakdown += ModLocalization.T("WesternDevelopment.PRICE[OriginalCost]",
+					("COST", originalCost.ToString("N0")), ("PERCENT", OriginalCostPercent));
+			breakdown += ModLocalization.T("WesternDevelopment.PRICE[Scale]",
+				("SCALE", PriceScale.ToString("0.##")));
 			if (raw < MinBuildingCost)
-				breakdown += $"（下限 {MinBuildingCost:N0}）";
+				breakdown += ModLocalization.T("WesternDevelopment.PRICE[ClampMin]",
+					("MIN", MinBuildingCost.ToString("N0")));
 			else if (raw > MaxBuildingCost)
-				breakdown += $"（上限 {MaxBuildingCost:N0}）";
+				breakdown += ModLocalization.T("WesternDevelopment.PRICE[ClampMax]",
+					("MAX", MaxBuildingCost.ToString("N0")));
 			return new Quote(cost, breakdown, (int)((long)originalCost * OriginalCostPercent / 100));
 		}
 
@@ -166,8 +176,13 @@ namespace WesternDevelopment
 			var percent = scarce ? AreaScarceResourcePercent : 100;
 			var cost = Clamp(RoundToThousand(Scale((long)AreaBaseCost * percent / 100)), MinAreaCost, MaxAreaCost);
 			var breakdown = scarce
-				? $"稀有矿产区域 {AreaBaseCost:N0} × {AreaScarceResourcePercent}% × {PriceScale:0.##}"
-				: $"可再生资源区域 {AreaBaseCost:N0} × {PriceScale:0.##}";
+				? ModLocalization.T("WesternDevelopment.PRICE[AreaScarce]",
+					("BASE", AreaBaseCost.ToString("N0")),
+					("PERCENT", AreaScarceResourcePercent),
+					("SCALE", PriceScale.ToString("0.##")))
+				: ModLocalization.T("WesternDevelopment.PRICE[AreaRenewable]",
+					("BASE", AreaBaseCost.ToString("N0")),
+					("SCALE", PriceScale.ToString("0.##")));
 			return new Quote(cost, breakdown);
 		}
 
