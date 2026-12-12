@@ -1,59 +1,93 @@
-﻿<Publish>
+<Publish>
 	<!--Id must be set in order to update existed mod. it is not required for publishing mod for the first time-->
 	<ModId Value="" />
 	<!--Name of the mod to display to players-->
 	<DisplayName Value="WesternDevelopment" />
 	<!--Short description of the mod-->
-	<ShortDescription Value="State-owned economy: build or convert landmark buildings, industry zones and resource extractors as state assets that pay monthly dividends." />
+	<ShortDescription Value="国有经济：建筑可转为国有资产并每月上缴分红。 | State-owned economy: convert buildings into state assets that pay monthly dividends." />
 	<!--Long description of the mod. Single line or multi line. Supports minimal markdown subset-->
 	<LongDescription>
+为《城市：天际线 II》加入国有经济层：地标建筑、专有产业区与资源开采设施都可作为国有资产建造，每月向城市财政上缴分红。
+
+## 国有资产
+
+* 72 座地标（标志性建筑）在建造菜单中提供国有版本，另含 9 个国有产业区条目、其区内建筑与 22 座资源开采设施。
+* 已有建筑可一键转为国有，收取一次性费用，计价与新建相同。
+* 价格按占地与高度计算：建筑 10,000–1,000,000，产业区 25,000–250,000；信息面板给出完整明细。
+
+## 每月分红
+
+* 每个游戏月，国有建筑按分红率收取入驻公司的真实现金并上缴城市。
+* 地标默认 50%，产业默认 30%；每栋可在 0% 到上限之间调整，支持暂停与批量操作。
+* 亏损公司不分红，也不会因此负债。
+
+## 管理面板（左上角按钮）
+
+* 列出全部国有建筑，显示预计、本月与上月分红。
+* 逐栋分红率滑块、排序、地图定位。
+* 注资支持预设档位、自定义金额与“补足到可支付”。
+
+## 预算与统计
+
+* 预算面板新增“国有分红”收入行。
+* 统计 › 收入下可勾选分红曲线，基于 12 个月滚动数据。
+
+## 其他改动
+
+* 公司面板：显示真实现金余额（负数标红）、本月与上月现金变化，原“利润”改称“预计利润”。
+* 所得税：住宅税改为所得税，重写说明文案。
+* 特高压输电线：8000 MW 线路，含独立发展树节点。
+* 二噁英处理：降低焚烧厂污染的升级。
+* 兵团城市名（可选开关）：用新疆生产建设兵团师市名替换随机名称池。
+* 12 种语言：de、en、es、fr、it、ja、ko、pl、pt、ru、zh-Hans、zh-Hant，缺失时回退英文。
+
+## v0.1 说明
+
+* 通过 Harmony 修改预算、统计与公司面板，游戏更新后可能需要跟进修复。
+* 分红上限、价格与转换费用为首轮平衡数值。
+
+**English**
+
 **Western Development** adds a state-owned economy layer to Cities: Skylines II.
 
 Landmark buildings, industry zones and resource extractors can be built as state-owned assets that pay dividends into your treasury every month.
 
 ## State-owned assets
 
-- 72 landmark buildings (signature buildings) gain a state-owned variant in the build menu, alongside 9 state-owned industry-zone entries, their zoned buildings and 22 resource extractor buildings.
-- Convert an existing building in one click for a one-off fee, priced with the same formula as placing a new one.
-- Prices derive from footprint and height: 10,000–1,000,000 for buildings, 25,000–250,000 for zones, with the full breakdown shown in the info panel.
+* 72 landmark buildings (signature buildings) gain a state-owned variant in the build menu, alongside 9 state-owned industry-zone entries, their zoned buildings and 22 resource extractor buildings.
+* Convert an existing building in one click for a one-off fee, priced with the same formula as placing a new one.
+* Prices derive from footprint and height: 10,000–1,000,000 for buildings, 25,000–250,000 for zones, with the full breakdown shown in the info panel.
 
 ## Monthly dividends
 
-- Every in-game month, each state-owned building collects a share of its tenants' real cash and pays it to the city.
-- Defaults are 50% for landmarks and 30% for industry. Every building can be adjusted from 0% up to its cap, with pause/resume and bulk actions.
-- Companies that lose money never pay and never go into debt.
+* Every in-game month, each state-owned building collects a share of its tenants' real cash and pays it to the city.
+* Defaults are 50% for landmarks and 30% for industry. Every building can be adjusted from 0% up to its cap, with pause/resume and bulk actions.
+* Companies that lose money never pay and never go into debt.
 
 ## Management panel (top-left button)
 
-- Lists every state-owned building with projected, current-month and last-month dividends.
-- Per-building rate sliders, sorting and map locating.
-- Inject capital into a struggling state company with preset steps, a custom amount, or "top up until it can pay".
+* Lists every state-owned building with projected, current-month and last-month dividends.
+* Per-building rate sliders, sorting and map locating.
+* Inject capital into a struggling state company with preset steps, a custom amount, or "top up until it can pay".
 
 ## Budget and statistics
 
-- New "State-owned Dividends" income row in the budget panel.
-- Toggleable dividend curve under Statistics › Income, driven by a 12-month rolling buffer.
+* New "State-owned Dividends" income row in the budget panel.
+* Toggleable dividend curve under Statistics › Income, driven by a 12-month rolling buffer.
 
 ## Also included
 
-- Company panel: real cash balance with red negatives, this/last month cash change, and the native "profit" relabelled as projected profit.
-- Income tax: the residential tax becomes an income tax with rewritten descriptions.
-- Ultra-high-voltage line: an 8000 MW line with its own development-tree node.
-- Dioxin treatment: a pollution-reducing incinerator upgrade.
-- XPCC city names (optional toggle): Xinjiang Production and Construction Corps divisions and cities replace the random name pool.
-- 12 languages: de, en, es, fr, it, ja, ko, pl, pt, ru, zh-Hans and zh-Hant, with English fallback.
+* Company panel: real cash balance with red negatives, this/last month cash change, and the native "profit" relabelled as projected profit.
+* Income tax: the residential tax becomes an income tax with rewritten descriptions.
+* Ultra-high-voltage line: an 8000 MW line with its own development-tree node.
+* Dioxin treatment: a pollution-reducing incinerator upgrade.
+* XPCC city names (optional toggle): Xinjiang Production and Construction Corps divisions and cities replace the random name pool.
+* 12 languages: de, en, es, fr, it, ja, ko, pl, pt, ru, zh-Hans and zh-Hant, with English fallback.
 
 ## v0.1 notes
 
-- Built for new saves. Loading a save created before this build can corrupt its state data.
-- Uses Harmony patches on budget, statistics and company UI systems, so game updates may need follow-up fixes.
-- Dividend caps, prices and conversion fees are first-pass balance values.
-
-**中文简介**
-
-把地标建筑、专有产业区与资源开采设施纳入国有经济：可直接建造国有版本，也可一键将已有建筑转为国有（收取一次性费用）。每个游戏月，国有建筑按分红率把入驻公司的真实现金上缴城市财政；地标默认 50%、产业默认 30%，可逐栋调整、批量暂停。左上角面板列出现有国有建筑及预计/本月/上月分红，支持注资、排序与地图定位；预算面板与城市统计新增国有分红收入行与曲线。
-
-v0.1 请使用新存档测试，旧存档数据不兼容。
+* Uses Harmony patches on budget, statistics and company UI systems, so game updates may need follow-up fixes.
+* Dividend caps, prices and conversion fees are first-pass balance values.
 	</LongDescription>
 	<!--Thumbnail-->
 	<Thumbnail Value="Properties/Thumbnail.png" />
