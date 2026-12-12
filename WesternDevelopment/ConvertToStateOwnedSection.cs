@@ -40,6 +40,8 @@ namespace WesternDevelopment
 
 		protected override void OnUpdate()
 		{
+			// Visible only while the building is convertible. Once it is state-owned the
+			// section disappears (state-owned buildings get the dividend section instead).
 			visible = CanConvert();
 		}
 

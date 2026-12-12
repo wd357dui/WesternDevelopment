@@ -407,9 +407,11 @@ namespace WesternDevelopment
 
 		/// <summary>
 		/// Whether a placed building can be converted to state-owned: it must be a real
-		/// signature building or specialised-industry building (the two sources the mod clones
-		/// into state-owned variants), not already state-owned, not purely residential, and not
-		/// a prefab/tool preview/deleted/placeholder instance.
+		/// signature building, an extractor-facility hub, or a specialised-industry building (a
+		/// company building that manufactures an extractor resource, flagged at runtime by
+		/// <see cref="ExtractorProperty"/>). Must not already be state-owned, must not be purely
+		/// residential, and must be a real placed instance (not a prefab/tool preview/deleted/
+		/// placeholder).
 		/// </summary>
 		internal static bool CanConvertToStateOwned(
 			EntityManager entityManager, PrefabSystem prefabSystem, Entity building)
@@ -430,7 +432,8 @@ namespace WesternDevelopment
 			if (!prefabSystem.TryGetPrefab<PrefabBase>(prefabRef.m_Prefab, out var prefab) || prefab == null)
 				return false;
 			return prefab.TryGet<SignatureBuilding>(out _) ||
-			       prefab.TryGet<Game.Prefabs.ExtractorFacility>(out _);
+			       prefab.TryGet<Game.Prefabs.ExtractorFacility>(out _) ||
+			       entityManager.HasComponent<ExtractorProperty>(building);
 		}
 
 		/// <summary>
